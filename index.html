@@ -852,7 +852,7 @@ const SC_NAME='TRACK';
 const isApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 S.health=S.health||{};
 // Atajos escribe los números con el formato regional del iPhone: en español "38,298" es 38,298 kcal (coma decimal) y "8.123" son 8.123 pasos.
-const VERSION='29 nov · 15:25';
+const VERSION='29 nov · 15:40';
 // Al abrir o volver a la app, revisa si hay una versión nueva publicada y se recarga sola
 async function checkUpdate(manual){if(!manual&&(location.protocol!=='https:'||document.hidden))return;if(manual)toast('Buscando actualización…');try{const r=await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
   if(manual&&(!m||m[1]===VERSION)){toast('Ya tienes la última versión');return}
@@ -886,6 +886,14 @@ function applyHealth(q){
 document.addEventListener('change',async e=>{if(e.target.id!=='phin')return;const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const img=await loadImg(f),W=img.width||img.naturalWidth,H=img.height||img.naturalHeight,z=Math.min(W,H),cv=document.createElement('canvas');cv.width=cv.height=320;
     cv.getContext('2d').drawImage(img,(W-z)/2,(H-z)/2,z,z,0,0,320,320);S.profile.photo=cv.toDataURL('image/jpeg',.82);save();render();toast('Foto actualizada')}catch(err){toast('No pude abrir esa foto')}});
+function pfDirty(){const b=$('#pfapply');if(b){b.disabled=false;b.textContent='Aplicar cambios'}}
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.pf)pfDirty()});
+function pfApply(){const v={};$$('[data-pf]').forEach(i=>v[i.dataset.pf]=i.value.trim().replace(',','.'));const er=$('#pferr');
+  const chk=[['name',v.name.length>=2,'Escribe tu nombre'],['edad',okN(v.edad,10,100),'La edad debe estar entre 10 y 100 años'],['altura',okN(v.altura,100,230),'La altura debe estar entre 100 y 230 cm'],['peso',okN(v.peso,30,300),'El peso debe estar entre 30 y 300 kg'],['meta',okN(v.meta,30,300),'El peso meta debe estar entre 30 y 300 kg']].find(x=>!x[1]);
+  if(chk){er.textContent=chk[2];const f=$(`[data-pf="${chk[0]}"]`);if(f)f.focus();buzz(20);return}
+  const P=S.profile,before=calc().goal;P.name=v.name;['edad','altura','peso','meta'].forEach(k=>P[k]=+v[k]);
+  if(!S.weights.length||lastW()!==P.peso){S.weights=S.weights.filter(x=>x.d!==dkey(0));S.weights.push({d:dkey(0),kg:P.peso})}
+  save();render();const after=calc().goal;toast(after!==before?`Meta recalculada: ${ml(after)} kcal al día`:`Guardado · tu meta sigue en ${ml(after)} kcal al día`);buzz(12)}
 function healthBad(bad,raw){openSheet(shHead('Datos del reloj raros')+`<p style="margin-top:-4px">El atajo mandó números imposibles para un solo día, así que <b>no los cargué</b>:</p><div class="card" style="margin:12px 0">${bad.map(([a,b])=>`<div class="row sp" style="min-height:40px"><span>${a}</span><b class="num">${b}</b></div>`).join('')}</div>
   <p class="mut">Casi siempre es porque el atajo está sumando todo tu historial de Salud, no solo hoy. Arréglalo así:</p>
   <ol class="guide"><li>Abre <b>Atajos</b> y toca los <b>···</b> del atajo <b>TRACK</b>.</li><li>En cada acción <b>Buscar muestras de salud</b> (Energía activa, Pasos y Minutos de ejercicio) revisa que haya un filtro <b>Fecha de inicio · es hoy</b>. Si no está, toca <b>Agregar filtro</b> y agrégalo.</li><li>Si dice <b>Límite</b> activado en esas tres, apágalo (solo el Peso lleva límite 1).</li><li>Vuelve a TRACK y toca <b>Actualizar</b>.</li></ol>
@@ -1160,7 +1168,8 @@ function vPerfil(){
   <div class="glab">Tus datos</div><div class="grp">
    <div class="pr"><span>Nombre</span><input data-pf="name" type="text" value="${esc(P.name||'')}" placeholder="Tu nombre" aria-label="Nombre" autocomplete="given-name"></div>
    <div class="pr"><span>Sexo</span><div class="seg" style="width:180px">${[['h','Hombre'],['m','Mujer']].map(([k,n])=>`<button class="${P.sexo===k?'on':''}" data-pset="sexo:${k}">${n}</button>`).join('')}</div></div>
-   <div class="pr"><span>Edad</span>${inp('edad',P.edad)}</div><div class="pr"><span>Altura (cm)</span>${inp('altura',P.altura)}</div><div class="pr"><span>Peso actual (kg)</span>${inp('peso',P.peso,'0.1')}</div><div class="pr"><span>Peso meta (kg)</span>${inp('meta',P.meta,'0.1')}</div></div>
+   <div class="pr"><span>Edad</span>${inp('edad',P.edad)}</div><div class="pr"><span>Altura (cm)</span>${inp('altura',P.altura)}</div><div class="pr"><span>Peso actual (kg)</span>${inp('peso',P.peso,'0.1')}</div><div class="pr"><span>Peso meta (kg)</span>${inp('meta',P.meta,'0.1')}</div>
+   <div class="pr" style="display:block;padding:12px 16px 14px"><p id="pferr" class="mut" role="alert" style="margin:0 0 8px;min-height:0;color:var(--bad)"></p><button class="btn o w" id="pfapply" data-act="pfapply" disabled>Aplicar cambios</button></div></div>
   <div class="glab">Tu plan</div><div class="grp">
    <button class="pr btnrow" data-act="plan"><span>Plan de alimentación<small class="mut" style="display:block;font-size:.765rem">${planOn()?`${ml(planTotals(S.plan.meals).kcal)} kcal en porciones de intercambio${S.plan.use?'':' · no se usa como meta'}`:'Importa el de tu nutricionista o ármalo'}</small></span>${CHEV}</button>
    <div class="pr" style="flex-wrap:wrap"><span>Objetivo</span><div class="seg" style="flex:1;min-width:230px">${[['bajar','Bajar'],['mantener','Mantener'],['subir','Subir']].map(([k,n])=>`<button class="${P.obj===k?'on':''}" data-pset="obj:${k}">${n}</button>`).join('')}</div></div>
@@ -1250,6 +1259,7 @@ document.addEventListener('click',e=>{
   if(d.act==='hpaste'){healthFromClipboard();return}
   if(d.act==='hksnooze'){S.hkSnooze=Date.now();save();closeSheet();return}
   if(d.acc){S.accent=d.acc;save();applyAccent();render();buzz(6);return}
+  if(d.act==='pfapply'){pfApply();return}
   if(d.act==='upd'){checkUpdate(true);return}
   if(d.act==='phdel'){delete S.profile.photo;save();render();toast('Foto quitada');return}
   if(d.act==='hkcancel'){try{localStorage.removeItem('track-hkwait')}catch(_){}closeSheet();return}
@@ -1347,7 +1357,7 @@ document.addEventListener('click',e=>{
   if(a==='reset'){if(d.sure){localStorage.removeItem(K);localStorage.removeItem('track-ob');S=fresh();save();applyTheme();startOB();return}d.sure=1;t.querySelector('span').textContent='Toca otra vez para confirmar';return}
 });
 function expSheet(j){openSheet(shHead('Tu respaldo')+`<p class="mut" style="margin-top:-6px">Mantén presionado, selecciona todo y copia.</p><textarea readonly>${esc(j)}</textarea>`)}
-document.addEventListener('change',e=>{if(e.target.dataset.addg!==undefined){const m=e.target.dataset.addg,g=e.target.value;if(g){(PD.meals[m]=PD.meals[m]||{})[g]=1;planEditor()}return}if(e.target.id==='puse'){PD.use=e.target.checked;return}const k=e.target.dataset.pf;if(k){const v=e.target.value;S.profile[k]=k==='name'?v:+v;if(k==='peso'){S.weights=S.weights.filter(x=>x.d!==dkey(0));S.weights.push({d:dkey(0),kg:+v})}save();render();return}const o=e.target.dataset.obf;if(o){OB.d[o]=+e.target.value}});
+document.addEventListener('change',e=>{if(e.target.dataset.addg!==undefined){const m=e.target.dataset.addg,g=e.target.value;if(g){(PD.meals[m]=PD.meals[m]||{})[g]=1;planEditor()}return}if(e.target.id==='puse'){PD.use=e.target.checked;return}const k=e.target.dataset.pf;if(k){pfDirty();return}const o=e.target.dataset.obf;if(o){OB.d[o]=+e.target.value}});
 document.addEventListener('input',e=>{if(e.target.id==='dg'&&FD){FD.g=Math.max(0,+e.target.value||0);updDetail()}if(e.target.id==='wv')WV=+e.target.value||WV});
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&$('#sheet').classList.contains('on')){closeSheet();return}

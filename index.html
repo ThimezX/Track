@@ -671,9 +671,16 @@ const dayAt=k=>S.days[k]||(S.days[k]={food:[],ex:[],water:0});
 const day=()=>dayAt(dkey(off));
 const sum=(a,k)=>a.reduce((s,x)=>s+(+x[k]||0),0);
 const fmtDate=o=>o===0?'Hoy':o===-1?'Ayer':dAt(o).toLocaleDateString('es-CL',{weekday:'long',day:'numeric',month:'short'});
+// Método factorial propuesto por ADA y MINSAL (FAO abreviado): kcal/kg de peso actual según estado nutricional y actividad. Ya incluye la actividad (no se multiplica por FA).
+const FACT={obesidad:[[20,25],[30,30],[35,35]],normopeso:[[30,30],[35,35],[40,40]],enflaquecido:[[35,35],[40,40],[45,50]]};
+function nutState(P){const m=(+P.altura)/100,imc=(+P.peso)/(m*m);return imc<18.5?'enflaquecido':imc<25?'normopeso':'obesidad'}
+function actLevel(a){a=+a;return a>=1.7?2:a>=1.5?1:0}
+function factorial(P){const st=nutState(P),lv=actLevel(P.act),[lo,hi]=FACT[st][lv],mid=(lo+hi)/2;let k=P.obj==='bajar'?lo:P.obj==='subir'?hi:mid;
+  if(P.obj==='bajar'&&st!=='obesidad')k-=5;if(P.obj==='subir'&&st!=='enflaquecido')k+=5;
+  return{st,lv,lo,hi,mid,kcalkg:k}}
 function calc(P=S.profile){
-  const w=+P.peso,h=+P.altura,a=+P.edad,bmr=10*w+6.25*h-5*a+(P.sexo==='h'?5:-161),tdee=bmr*P.act;
-  let goal=P.obj==='bajar'?tdee-500:P.obj==='subir'?tdee+300:tdee;goal=Math.max(goal,P.sexo==='h'?1500:1200);
+  const w=+P.peso,h=+P.altura,F=factorial(P),tdee=F.mid*w,bmr=tdee;
+  let goal=F.kcalkg*w;goal=Math.max(goal,1200);
   const p=1.8*w,f=goal*.27/9,c=Math.max(0,(goal-p*4-f*9)/4),m=h/100;
   const pt=(P===S.profile&&S.plan&&S.plan.use&&planOn())?planTotals(S.plan.meals):null;
   return{bmr:R(bmr),tdee:R(tdee),goal:pt?pt.kcal:R(goal),p:pt?pt.p:R(p),f:pt?pt.f:R(f),c:pt?pt.c:R(c),fromPlan:!!pt,bmi:w/(m*m),lo:18.5*m*m,hi:24.9*m*m,water:Math.min(14,Math.max(6,R(w*35/250)))};
@@ -776,15 +783,16 @@ async function gotCode(raw){
     let j=await offGet(code);if(j.status!==1&&code.length===12)j=await offGet('0'+code);clearTimeout(to);
     if(j.status!==1||!j.product){prodForm(code,{});return}
     const p=j.product,nu=p.nutriments||{},kc=nu['energy-kcal_100g']!=null?+nu['energy-kcal_100g']:nu.energy_100g!=null?+nu.energy_100g/4.184:null;
-    const P={n:(p.product_name_es||p.product_name||p.generic_name_es||'Producto '+code).trim(),b:(p.brands||'').split(',')[0].trim(),k:kc,p:+nu.proteins_100g||0,c:+nu.carbohydrates_100g||0,f:+nu.fat_100g||0,sg:+p.serving_quantity||0,sl:p.serving_size||'',q:p.quantity||'',src:'off'};P.u=offUnit(p);
+    const P={n:cleanName(p.product_name_es||p.product_name||p.generic_name_es||'Producto '+code),b:(p.brands||'').split(',')[0].trim(),k:kc,p:+nu.proteins_100g||0,c:+nu.carbohydrates_100g||0,f:+nu.fat_100g||0,sg:+p.serving_quantity||0,sl:p.serving_size||'',q:p.quantity||'',src:'off'};P.u=offUnit(p);
     if(P.k==null||isNaN(P.k)){prodForm(code,P,'Encontramos el producto, pero sin su información nutricional.');return}
     P.k=R(P.k);S.prods[code]=P;save();openProd(code);
   }catch(e){prodForm(code,{},'No pudimos buscarlo (¿sin internet?). Puedes ingresarlo con la tabla del envase.')}
 }
+const cleanName=t=>{t=String(t||'').normalize('NFC').replace(/[\u00AD\u200B-\u200D\u2060\uFEFF]/g,'').replace(/\s+/g,' ').trim();return t?t.charAt(0).toUpperCase()+t.slice(1):t};
 function offUnit(p){const t=[p.serving_size,p.quantity].filter(Boolean).join(' ');if(/\d\s*(ml|cl|cc|l|lt|litros?)\b/i.test(t))return'ml';if(/\d\s*(g|gr|kg)\b/i.test(t))return'g';const c=(p.categories_tags||[]).join(' ');return/en:(beverages|milks|waters|juices|sodas|plant-based-milks|drinkable-yogurts)\b/.test(c)?'ml':'g'}
 function openProd(code){const P=S.prods[code];foodDetail({bc:code,g:P.sg||100,meal:FS.meal||mealNow()});toast(P.b?`${P.n} · ${P.b}`:P.n)}
 function prodForm(code,P,msg){
-  swapOrOpen(shHead('Producto nuevo','food')+`<p class="mut" style="margin-top:-4px">${esc(msg||'Este producto todavía no está en la base de datos.')} Copia los datos de la tabla nutricional del envase, en la columna <b>por 100 g</b> (o por 100 ml si es líquido). Lo guardaremos para la próxima vez.</p>
+  const ed=!!S.prods[code];swapOrOpen(shHead(ed?'Editar producto':'Producto nuevo','food')+`<p class="mut" style="margin-top:-4px">${esc(msg||(ed?'Corrige el nombre o los datos.':'Este producto todavía no está en la base de datos.'))} Copia los datos de la tabla nutricional del envase, en la columna <b>por 100 g</b> (o por 100 ml si es líquido). Lo guardaremos para la próxima vez.</p>
   <div class="mut" style="margin:6px 0 14px">Código ${esc(code)}</div>
   <label class="lb" for="pn">Nombre</label><input id="pn" value="${esc(P.n||'')}" placeholder="Ej: Yogur protein frutilla">
   <div class="lb" style="margin-top:12px">¿Cómo se mide?</div><div class="seg" id="pu" role="group" aria-label="Unidad">${[['g','Sólido · gramos'],['ml','Líquido · ml']].map(([k,t])=>`<button class="${(P.u||'g')===k?'on':''}" data-pu="${k}" aria-pressed="${(P.u||'g')===k}">${t}</button>`).join('')}</div>
@@ -844,7 +852,7 @@ const SC_NAME='TRACK';
 const isApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 S.health=S.health||{};
 // Atajos escribe los números con el formato regional del iPhone: en español "38,298" es 38,298 kcal (coma decimal) y "8.123" son 8.123 pasos.
-const VERSION='29 nov · 14:20';
+const VERSION='29 nov · 14:40';
 // Al abrir o volver a la app, revisa si hay una versión nueva publicada y se recarga sola
 async function checkUpdate(manual){if(!manual&&(location.protocol!=='https:'||document.hidden))return;if(manual)toast('Buscando actualización…');try{const r=await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
   if(manual&&(!m||m[1]===VERSION)){toast('Ya tienes la última versión');return}
@@ -1045,7 +1053,7 @@ function fdEntry(){return FD.fi!=null?fromFood(FD.fi,FD.g,FD.meal):FD.bc?fromPro
 function detailHTML(){
   const e=fdEntry(),F=FF(),isF=!!F,isR=FD.ri!=null,kt=e.p*4+e.c*4+e.f*9||1,fav=FD.fi!=null&&S.ffav.includes(FD.fi),PR=FD.bc?S.prods[FD.bc]:null;
   const back=FD.edit?'':'food';const brand=PR?[PR.b,PR.q].filter(Boolean).join(' · '):'';const h=isF?hits(F[0]):isR?recipeHits(RECIPES[FD.ri]):[];
-  return shHead(esc(e.n),back)+`${brand?`<p class="mut" style="margin:-8px 0 12px">${esc(brand)}</p>`:''}${h.length?`<p class="mut" style="margin:-4px 0 10px;color:var(--bad)">Contiene algo que evitas: ${esc(h.join(', '))}</p>`:''}
+  return shHead(esc(e.n),back)+`${brand||PR?`<p class="mut" style="margin:-8px 0 12px">${esc(brand)}${PR?`${brand?' · ':''}<button class="lnk" data-pedit="${esc(FD.bc)}" style="min-height:32px;padding:0">Editar</button>`:''}</p>`:''}${h.length?`<p class="mut" style="margin:-4px 0 10px;color:var(--bad)">Contiene algo que evitas: ${esc(h.join(', '))}</p>`:''}
   <div class="row sp" style="align-items:flex-end"><div><span class="big num" id="dk" style="color:var(--ord)">${ml(e.kcal)}</span> <span class="mut">kcal</span></div>${FD.fi!=null?`<button class="star ${fav?'on':''}" data-ffav="${FD.fi}" aria-label="${fav?'Quitar de favoritos':'Agregar a favoritos'}" aria-pressed="${fav}">${STAR(fav)}</button>`:''}</div>
   <div class="mbar" id="dbar"><i style="width:${e.p*4/kt*100}%;background:var(--p)"></i><i style="width:${e.c*4/kt*100}%;background:var(--c)"></i><i style="width:${e.f*9/kt*100}%;background:var(--f)"></i></div>
   <div class="legend" id="dleg"><span style="--d:var(--p)">Proteína ${R(e.p)} g</span><span style="--d:var(--c)">Carbs ${R(e.c)} g</span><span style="--d:var(--f)">Grasa ${R(e.f)} g</span></div><p class="mut" id="dgrp" style="margin:10px 0 0">${gText(entryGroups(e))?'Cuenta como: '+gText(entryGroups(e)):''}</p>
@@ -1160,7 +1168,7 @@ function vPerfil(){
    <div class="pr"><span>Meta diaria${C.fromPlan?'<small class="mut" style="display:block;font-size:.765rem">Según tu plan</small>':''}</span><span class="v num" style="color:var(--ord)">${ml(C.goal)} kcal</span></div>
    <div class="pr"><span>Proteína · Carbs · Grasa</span><span class="v num">${C.p} · ${C.c} · ${C.f} g</span></div>
    <div class="pr"><span>Agua</span><span class="v num">${ml(C.water*250)} ml</span></div>
-   <div class="pr"><span class="mut" style="font-size:.765rem">Fórmula Mifflin-St Jeor${P.obj==='bajar'?', con un déficit de 500 kcal (≈ 0,5 kg por semana)':P.obj==='subir'?', con 300 kcal extra':''}. Es una estimación: un nutricionista puede ajustarla.</span></div></div>
+   <div class="pr"><span class="mut" style="font-size:.765rem">${(()=>{const F=factorial(P);return`Método factorial ADA/MINSAL: ${F.st==='obesidad'?'exceso de peso':F.st} con actividad ${['ligera','moderada','intensa'][F.lv]} → <b>${num(F.kcalkg)} kcal por kg</b> × ${num(+P.peso)} kg.${P.obj==='bajar'&&F.st!=='obesidad'?' Para bajar se restan 5 kcal/kg.':''}${P.obj==='subir'&&F.st!=='enflaquecido'?' Para subir se suman 5 kcal/kg.':''} Es una estimación: un nutricionista puede ajustarla.`})()}</span></div></div>
   <div class="glab">Comida</div><div class="grp">
    <button class="pr btnrow" data-act="avoid"><span>No me gusta o alergias<small class="mut" style="display:block;font-size:.765rem">${avn.length?esc(avn.join(', ')):'Nada por ahora'}</small></span>${CHEV}</button>
    <div class="pr" style="display:block;padding:14px 16px"><span style="display:block;margin-bottom:10px">Prefiero recetas</span><div class="row" style="flex-wrap:wrap;gap:8px">${PREFS.map(([k,n])=>`<button class="chip ${(P.pref||[]).includes(k)?'on':''}" data-pref="${k}" aria-pressed="${(P.pref||[]).includes(k)}">${n}</button>`).join('')}</div></div></div>
@@ -1253,6 +1261,7 @@ document.addEventListener('click',e=>{
   if(d.bc){const P=S.prods[d.bc];foodDetail({bc:d.bc,g:P.sg||100,meal:FS.meal||mealNow()});return}
   if(d.act==='scan'){if(!FS.meal)FS.meal=mealNow();scanSheet();return}
   if(d.act==='bcgo'){const v=($('#bcin').value||'').replace(/\D/g,'');if(v.length<6){setSt('Escribe el número completo que aparece bajo las barras.');return}scanBusy=false;gotCode(v);return}
+  if(d.pedit){prodForm(d.pedit,S.prods[d.pedit]);return}
   if(d.pu){$$('#pu [data-pu]').forEach(b=>{const on=b===t;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$$('.pu').forEach(x=>x.textContent=d.pu);buzz(4);return}
   if(d.act==='psave'){const c=d.code,n=$('#pn').value.trim(),k=+$('#pk').value;if(!n){$('#perr').textContent='Escribe el nombre del producto.';return}if(!($('#pk').value!==''&&k>=0)){$('#perr').textContent='Escribe las calorías por 100 '+(($('#pu .on')||{}).dataset?.pu||'g')+'.';return}S.prods[c]={n,u:(($('#pu .on')||{}).dataset?.pu||'g'),b:$('#pb').value.trim(),k:R(k),p:+$('#pp').value||0,c:+$('#pc').value||0,f:+$('#pf').value||0,sg:+$('#ps').value||0,sl:'',src:'manual'};save();openProd(c);return}
   if(d.act==='plan'){if(S.plan){PD=JSON.parse(JSON.stringify(S.plan));openSheet('<div></div>');planEditor()}else importSheet();return}

@@ -692,9 +692,14 @@ const uOf=x=>x.fi!=null?fU(x.fi):x.bc&&S.prods[x.bc]?(S.prods[x.bc].u||'g'):'g';
 const uLong=u=>u==='ml'?'mililitros':'gramos';
 const isAmt=l=>/^\s*[\d.,]+\s*(g|gr|grs|gramos|ml|cc|cl|l|kg)?\s*$/i.test(String(l||''));
 const porLbl=(l,a,u)=>isAmt(l)?`${num(+a)} ${u}`:`${l} · ${num(+a)} ${u}`;
+// Medidas caseras solo para lo que se sirve con cuchara: [patrón, g por cucharadita, g por cucharada]
+const SPOONS=[[/azucar|endulzante|stevia|sucralosa/,4,12],[/cafe (instantaneo|soluble|en polvo)|nescafe|cafe molido|cafe grano/,2,6],[/cacao|chocolate en polvo|milo|nesquik|cola cao|colacao/,4,10],[/\bmiel\b/,7,21],[/mermelada|manjar|dulce de leche/,7,20],[/mantequilla de mani|crema de mani|mantequilla de almendra/,5,16],[/\baceite\b/,4.5,13.5],[/mantequilla|margarina/,5,14],[/mayonesa/,5,14],[/ketchup|mostaza|salsa de tomate/,5,17],[/\bsal\b/,6,18],[/\bchia\b|linaza/,4,12],[/leche en polvo/,3,8],[/proteina en polvo|whey|\bproteina\b.*polvo/,4,10]];
+const spoonOf=n=>{if(!n)return null;const t=norm(n);if(/cafe con leche|cafe o te|sin azucar|bebida|jugo|galleta/.test(t))return null;const r=SPOONS.find(x=>x[0].test(t));return r?{cdta:r[1],cda:r[2]}:null};
+const spFor=F=>{if(!F)return null;const sp=spoonOf(F[0]);if(!sp)return null;const l=norm(F[2]||'');if(/cdta|cucharadita/.test(l))return{cdta:F[1],cda:F[1]*3};if(/\bcda\b|cucharada/.test(l))return{cdta:+(F[1]/3).toFixed(1),cda:F[1]};return sp};
+const SPN={cdta:['cucharadita','cucharaditas','cdta'],cda:['cucharada','cucharadas','cda']};
 const fromFood=(fi,g,meal)=>{const F=FOODS[fi],k=g/100;return{fi,n:F[0],g,meal,kcal:R(F[3]*k),p:+(F[4]*k).toFixed(1),c:+(F[5]*k).toFixed(1),f:+(F[6]*k).toFixed(1)}};
 const fromRecipe=(ri,por,meal)=>{const r=RECIPES[ri];return{ri,por,n:r.n,meal,kcal:R(r.k*por),p:r.p*por,c:r.c*por,f:r.f*por}};
-const qty=x=>(x.fi!=null||x.bc)?num(+x.g)+' '+uOf(x):x.ri!=null?(x.por===1?'1 porción':num(x.por)+' porciones'):'Personalizado';
+const qty=x=>x.sp&&SPN[x.sp]?`${num(x.spn)} ${SPN[x.sp][2]} · ${num(+x.g)} ${uOf(x)}`:(x.fi!=null||x.bc)?num(+x.g)+' '+uOf(x):x.ri!=null?(x.por===1?'1 porción':num(x.por)+' porciones'):'Personalizado';
 const initial=()=>(S.profile.name||'T').trim().charAt(0).toUpperCase()||'T';
 const avIn=()=>S.profile.photo?`<img src="${S.profile.photo}" alt="">`:esc(initial());
 function streak(){let s=0;for(let o=0;o>-400;o--){const x=S.days[dkey(o)];if(x&&x.food.length)s++;else if(o<0)break}return s}
@@ -873,7 +878,7 @@ const SC_NAME='TRACK';
 const isApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 S.health=S.health||{};
 // Atajos escribe los números con el formato regional del iPhone: en español "38,298" es 38,298 kcal (coma decimal) y "8.123" son 8.123 pasos.
-const VERSION='29 nov · 17:15';
+const VERSION='29 nov · 17:45';
 // Al abrir o volver a la app, revisa si hay una versión nueva publicada y se recarga sola
 async function checkUpdate(manual){if(!manual&&(location.protocol!=='https:'||document.hidden))return;if(manual)toast('Buscando actualización…');try{const r=await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
   if(manual&&(!m||m[1]===VERSION)){toast('Ya tienes la última versión');return}
@@ -1081,7 +1086,7 @@ let FD=null;
 function foodDetail(o){FD=o;swapOrOpen(detailHTML());}
 function swapOrOpen(h){$('#sheet').classList.contains('on')?swapSheet(h):openSheet(h)}
 const FF=()=>FD.fi!=null?FOODS[FD.fi]:FD.bc?prodF(FD.bc):null;
-function fdEntry(){return FD.fi!=null?fromFood(FD.fi,FD.g,FD.meal):FD.bc?fromProd(FD.bc,FD.g,FD.meal):FD.ri!=null?fromRecipe(FD.ri,FD.por,FD.meal):{...FD.x,meal:FD.meal}}
+function fdEntry(){if(FD.sp&&FF()){const e=FD.fi!=null?fromFood(FD.fi,FD.g,FD.meal):fromProd(FD.bc,FD.g,FD.meal);e.sp=FD.sp;e.spn=FD.spn;return e}return FD.fi!=null?fromFood(FD.fi,FD.g,FD.meal):FD.bc?fromProd(FD.bc,FD.g,FD.meal):FD.ri!=null?fromRecipe(FD.ri,FD.por,FD.meal):{...FD.x,meal:FD.meal}}
 function detailHTML(){
   const e=fdEntry(),F=FF(),isF=!!F,isR=FD.ri!=null,kt=e.p*4+e.c*4+e.f*9||1,fav=FD.fi!=null&&S.ffav.includes(FD.fi),PR=FD.bc?S.prods[FD.bc]:null;
   const back=FD.edit?'':'food';const brand=PR?[PR.b,PR.q].filter(Boolean).join(' · '):'';const h=isF?hits(F[0]):isR?recipeHits(RECIPES[FD.ri]):[];
@@ -1089,7 +1094,9 @@ function detailHTML(){
   <div class="row sp" style="align-items:flex-end"><div><span class="big num" id="dk" style="color:var(--ord)">${ml(e.kcal)}</span> <span class="mut">kcal</span></div>${FD.fi!=null?`<button class="star ${fav?'on':''}" data-ffav="${FD.fi}" aria-label="${fav?'Quitar de favoritos':'Agregar a favoritos'}" aria-pressed="${fav}">${STAR(fav)}</button>`:''}</div>
   <div class="mbar" id="dbar"><i style="width:${e.p*4/kt*100}%;background:var(--p)"></i><i style="width:${e.c*4/kt*100}%;background:var(--c)"></i><i style="width:${e.f*9/kt*100}%;background:var(--f)"></i></div>
   <div class="legend" id="dleg"><span style="--d:var(--p)">Proteína ${R(e.p)} g</span><span style="--d:var(--c)">Carbs ${R(e.c)} g</span><span style="--d:var(--f)">Grasa ${R(e.f)} g</span></div><p class="mut" id="dgrp" style="margin:10px 0 0">${gText(entryGroups(e))?'Cuenta como: '+gText(entryGroups(e)):''}</p>
-  ${isF?`<div class="sec">Cantidad <span class="mut" style="font-weight:500">· ${isAmt(F[2])?'1 porción = ':esc(F[2])+' = '}${num(F[1])} ${uOf(FD)}</span></div><div class="mults">${[[.5,'½'],[1,'1 porción'],[1.5,'1½'],[2,'2']].map(([m,l])=>`<button class="chip ${R(F[1]*m)===FD.g?'on':''}" data-mult="${m}">${l}</button>`).join('')}</div><div class="stp" style="margin-top:10px"><button data-g="-1" aria-label="Menos">−</button><input id="dg" type="number" inputmode="numeric" value="${FD.g}" aria-label="${uLong(uOf(FD))}"><button data-g="1" aria-label="Más">+</button></div><div class="mut" style="text-align:center;margin-top:4px">${uLong(uOf(FD))}</div>`:''}
+  ${isF?`<div class="sec">Cantidad <span class="mut" style="font-weight:500">· ${isAmt(F[2])?'1 porción = ':esc(F[2])+' = '}${num(F[1])} ${uOf(FD)}</span></div>${spFor(F)?`<div class="seg" style="margin-bottom:10px" role="group" aria-label="Medir en">${[['','Gramos'],['cdta','Cucharaditas'],['cda','Cucharadas']].map(([k,l])=>`<button class="${(FD.sp||'')===k?'on':''}" data-spu="${k}" aria-pressed="${(FD.sp||'')===k}">${l}</button>`).join('')}</div>`:''}
+  ${FD.sp?`<div class="mults">${[1,2,3,4].map(n=>`<button class="chip ${FD.spn===n?'on':''}" data-spn="${n}">${n}</button>`).join('')}</div><div class="stp" style="margin-top:10px"><button data-spd="-0.5" aria-label="Menos">−</button><input id="dsn" value="${num(FD.spn)}" readonly aria-label="${SPN[FD.sp][1]}"><button data-spd="0.5" aria-label="Más">+</button></div><div class="mut" style="text-align:center;margin-top:4px">${SPN[FD.sp][1]} · ${num(spFor(F)[FD.sp])} ${uOf(FD)} c/u = <b id="dspg">${num(FD.g)} ${uOf(FD)}</b></div>`:
+  `<div class="mults">${[[.5,'½'],[1,'1 porción'],[1.5,'1½'],[2,'2']].map(([m,l])=>`<button class="chip ${R(F[1]*m)===FD.g?'on':''}" data-mult="${m}">${l}</button>`).join('')}</div><div class="stp" style="margin-top:10px"><button data-g="-1" aria-label="Menos">−</button><input id="dg" type="number" inputmode="numeric" value="${FD.g}" aria-label="${uLong(uOf(FD))}"><button data-g="1" aria-label="Más">+</button></div><div class="mut" style="text-align:center;margin-top:4px">${uLong(uOf(FD))}</div>`}`:''}
   ${isR?`<div class="sec">Porciones</div><div class="stp"><button data-por2="-.5" aria-label="Menos">−</button><input id="dp" value="${num(FD.por)}" readonly aria-label="Porciones"><button data-por2=".5" aria-label="Más">+</button></div>`:''}
   <div class="sec">Comida</div><div class="seg ms">${mealsFor(day()).map(m=>`<button class="${m===FD.meal?'on':''}" data-dmeal="${m}">${m}</button>`).join('')}</div>
   <button class="btn o w" style="margin-top:18px" data-act="fdsave">${FD.edit?'Guardar cambios':'Agregar a '+FD.meal}</button>
@@ -1347,7 +1354,9 @@ document.addEventListener('click',e=>{
   if(d.food){const i=+d.food;foodDetail({fi:i,g:FOODS[i][1],meal:FS.meal});return}
   if(d.rfood){foodDetail({ri:+d.rfood,por:1,meal:FS.meal});return}
   if(d.back==='food'){foodSheet(FS.meal,true);return}
-  if(d.edit){const D=day(),i=+d.edit,x=D.food[i];FD={edit:true,idx:i,meal:x.meal,x};if(x.fi!=null){FD.fi=x.fi;FD.g=x.g}else if(x.bc&&S.prods[x.bc]){FD.bc=x.bc;FD.g=x.g}else if(x.ri!=null){FD.ri=x.ri;FD.por=x.por}openSheet(detailHTML());return}
+  if(d.edit){const D=day(),i=+d.edit,x=D.food[i];FD={edit:true,idx:i,meal:x.meal,x};if(x.sp){FD.sp=x.sp;FD.spn=x.spn}if(x.fi!=null){FD.fi=x.fi;FD.g=x.g}else if(x.bc&&S.prods[x.bc]){FD.bc=x.bc;FD.g=x.g}else if(x.ri!=null){FD.ri=x.ri;FD.por=x.por}openSheet(detailHTML());return}
+  if(d.spu!=null){const sp=spFor(FF());if(d.spu){FD.sp=d.spu;FD.spn=FD.spn||1;FD.g=+(FD.spn*sp[FD.sp]).toFixed(1)}else{delete FD.sp;delete FD.spn;FD.g=R(FF()[1])}swapSheet(detailHTML());buzz(4);return}
+  if(d.spn||d.spd){const sp=spFor(FF());FD.spn=d.spn?+d.spn:Math.max(.5,(FD.spn||1)+ +d.spd);FD.g=+(FD.spn*sp[FD.sp]).toFixed(1);const i=$('#dsn');if(i)i.value=num(FD.spn);const gl=$('#dspg');if(gl)gl.textContent=num(FD.g)+' '+uOf(FD);$$('[data-spn]').forEach(b=>b.classList.toggle('on',+b.dataset.spn===FD.spn));updDetail();buzz(4);return}
   if(d.mult){FD.g=R(FF()[1]*+d.mult);$('#dg').value=FD.g;updDetail();buzz(4);return}
   if(d.g){const st=FD.g<50?5:10;FD.g=Math.max(st,FD.g+ +d.g*st);$('#dg').value=FD.g;updDetail();return}
   if(d.por2){FD.por=Math.max(.5,FD.por+ +d.por2);$('#dp').value=num(FD.por);updDetail();return}
@@ -1367,7 +1376,7 @@ document.addEventListener('click',e=>{
   if(a==='ring'){S.ring=S.ring==='eaten'?'left':'eaten';save();render();return}
   if(a==='custom'){customSheet();return}
   if(a==='addc'){const n=$('#cn').value.trim(),k=+$('#ck').value;if(!n||!(k>0)){$('#cerr').textContent=!n?'Escribe un nombre.':'Escribe las calorías.';return}addEntry({n,meal:FS.meal,kcal:R(k),p:+$('#cp').value||0,c:+$('#cc').value||0,f:+$('#cf').value||0});return}
-  if(a==='fdsave'){if(FF()){FD.g=+$('#dg').value||FD.g;if(!(FD.g>0))return}const e=fdEntry();if(FD.edit){day().food[FD.idx]=e;save();closeSheet();render();toast('Cambios guardados')}else addEntry(e);return}
+  if(a==='fdsave'){if(FF()){if(!FD.sp)FD.g=+($('#dg')||{}).value||FD.g;if(!(FD.g>0))return}const e=fdEntry();if(FD.edit){day().food[FD.idx]=e;save();closeSheet();render();toast('Cambios guardados')}else addEntry(e);return}
   if(a==='fddel'){const D=day(),i=FD.idx,x=D.food.splice(i,1)[0];save();closeSheet();render();toast(`${x.n} eliminado`,()=>{D.food.splice(i,0,x);save();render()});return}
   if(a==='addrec'){addEntry(fromRecipe(RD.i,RD.por,RD.meal));return}
   if(a==='addex'){const e=EX[exSel];day().ex.push({n:e[0]+(exInt!==1?' ('+INT[exInt][0].toLowerCase()+')':''),min:exMin,kcal:exKcal(e[1]*INT[exInt][1],exMin)});save();buzz();render();toast('Ejercicio registrado');return}

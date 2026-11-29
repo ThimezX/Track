@@ -852,7 +852,7 @@ const SC_NAME='TRACK';
 const isApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 S.health=S.health||{};
 // Atajos escribe los números con el formato regional del iPhone: en español "38,298" es 38,298 kcal (coma decimal) y "8.123" son 8.123 pasos.
-const VERSION='29 nov · 16:15';
+const VERSION='29 nov · 16:30';
 // Al abrir o volver a la app, revisa si hay una versión nueva publicada y se recarga sola
 async function checkUpdate(manual){if(!manual&&(location.protocol!=='https:'||document.hidden))return;if(manual)toast('Buscando actualización…');try{const r=await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
   if(manual&&(!m||m[1]===VERSION)){toast('Ya tienes la última versión');return}
@@ -869,6 +869,7 @@ const pnum=v=>{if(v==null)return NaN;let m=String(v).trim().match(/-?\d[\d.,]*/)
 function applyHealth(q){
   const d=q.get('d')&&/^\d{4}-\d{2}-\d{2}$/.test(q.get('d'))?q.get('d'):dkey(0);
   const kcal=pnum(q.get('kcal')),steps=pnum(q.get('steps')),min=pnum(q.get('min')),kg=pnum(q.get('kg'));
+  S.hkRaw={t:Date.now(),txt:['kcal','steps','min','kg'].map(k=>k+'='+(q.get(k)||'—')).join('  '),read:`${isFinite(kcal)?ml(kcal):'—'} kcal · ${isFinite(steps)?ml(steps):'—'} pasos · ${isFinite(min)?ml(min):'—'} min · ${isFinite(kg)?kgf(kg)+' kg':'sin peso'}`};save();
   // Un día real no pasa de ~5.000 kcal activas, 100.000 pasos ni 24 h de ejercicio. Si llega más, el atajo está sumando más que hoy.
   const bad=[];if(kcal>5000)bad.push(['Energía activa',ml(kcal)+' kcal']);if(steps>100000)bad.push(['Pasos',ml(steps)]);if(min>1440)bad.push(['Minutos de ejercicio',ml(min)]);
   if(bad.length){const raw=['kcal','steps','min'].map(k=>k+'='+(q.get(k)||'')).join('  ');setTimeout(()=>healthBad(bad,raw),400);return null}
@@ -1181,7 +1182,7 @@ function vPerfil(){
   <div class="glab">Comida</div><div class="grp">
    <button class="pr btnrow" data-act="avoid"><span>No me gusta o alergias<small class="mut" style="display:block;font-size:.765rem">${avn.length?esc(avn.join(', ')):'Nada por ahora'}</small></span>${CHEV}</button>
    <div class="pr" style="display:block;padding:14px 16px"><span style="display:block;margin-bottom:10px">Prefiero recetas</span><div class="row" style="flex-wrap:wrap;gap:8px">${PREFS.map(([k,n])=>`<button class="chip ${(P.pref||[]).includes(k)?'on':''}" data-pref="${k}" aria-pressed="${(P.pref||[]).includes(k)}">${n}</button>`).join('')}</div></div></div>
-  <div class="glab">Reloj y Salud</div><div class="grp"><button class="pr btnrow" data-act="hguide"><span>Conectar Apple Watch o Xiaomi<small class="mut" style="display:block;font-size:.765rem">${S.lastSync?'Última sincronización: '+ago(S.lastSync):'A través de la app Atajos del iPhone'}</small></span>${CHEV}</button>${S.lastSync?`<button class="pr btnrow" data-act="hsync"><span>Sincronizar ahora</span>${CHEV}</button>`:''}</div>
+  <div class="glab">Reloj y Salud</div><div class="grp"><button class="pr btnrow" data-act="hguide"><span>Conectar Apple Watch o Xiaomi<small class="mut" style="display:block;font-size:.765rem">${S.lastSync?'Última sincronización: '+ago(S.lastSync):'A través de la app Atajos del iPhone'}</small></span>${CHEV}</button>${S.lastSync?`<button class="pr btnrow" data-act="hsync"><span>Sincronizar ahora</span>${CHEV}</button>`:''}${S.hkRaw?`<div class="pr" style="display:block"><span class="mut" style="font-size:.765rem">Último dato recibido (${ago(S.hkRaw.t)}):<br><code style="word-break:break-all">${esc(S.hkRaw.txt)}</code><br>TRACK lo leyó como: <b style="color:var(--ink)">${esc(S.hkRaw.read)}</b></span></div>`:''}</div>
   <div class="glab">Privacidad</div><div class="grp"><div class="pr" style="flex-wrap:wrap"><span>Bloquear al abrir</span><div class="seg" style="flex:1;min-width:250px">${[['off','No'],['pin','PIN'],['bio','Face ID']].map(([k,n])=>`<button class="${(S.lock.on?(S.lock.cred?'bio':'pin'):'off')===k?'on':''}" data-lockset="${k}">${n}</button>`).join('')}</div></div><div class="pr"><span class="mut" style="font-size:.765rem">Pide tu PIN, o tu cara o huella, cada vez que abres TRACK o vuelves a ella después de un minuto. Si olvidas el PIN, la única salida es borrar los datos de este teléfono.</span></div>${S.lock.on?`<button class="pr btnrow" data-lockset="change"><span>Cambiar PIN</span>${CHEV}</button>`:''}</div>
   <div class="glab">Apariencia</div><div class="grp"><div class="pr"><span>Tema</span><div class="seg" style="width:240px">${[['auto','Sistema'],['light','Claro'],['dark','Oscuro']].map(([k,n])=>`<button class="${k===th?'on':''}" data-th="${k}" aria-pressed="${k===th}">${n}</button>`).join('')}</div></div>
    <div class="pr" style="display:block;padding:14px 16px"><span>Color</span><div class="accs" role="radiogroup" aria-label="Color de la app">${Object.entries(ACC).map(([k,a])=>`<button role="radio" aria-checked="${(S.accent||'naranja')===k}" aria-label="${a[0]}" data-acc="${k}" style="--c:${a[1]}"></button>`).join('')}</div><div class="mut" style="font-size:.765rem;margin-top:8px">${(ACC[S.accent]||ACC.naranja)[0]}</div></div></div>

@@ -852,7 +852,7 @@ const SC_NAME='TRACK';
 const isApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 S.health=S.health||{};
 // Atajos escribe los números con el formato regional del iPhone: en español "38,298" es 38,298 kcal (coma decimal) y "8.123" son 8.123 pasos.
-const VERSION='29 nov · 15:15';
+const VERSION='29 nov · 15:25';
 // Al abrir o volver a la app, revisa si hay una versión nueva publicada y se recarga sola
 async function checkUpdate(manual){if(!manual&&(location.protocol!=='https:'||document.hidden))return;if(manual)toast('Buscando actualización…');try{const r=await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
   if(manual&&(!m||m[1]===VERSION)){toast('Ya tienes la última versión');return}
@@ -1168,7 +1168,7 @@ function vPerfil(){
    <div class="pr"><span>Meta diaria${C.fromPlan?'<small class="mut" style="display:block;font-size:.765rem">Según tu plan</small>':''}</span><span class="v num" style="color:var(--ord)">${ml(C.goal)} kcal</span></div>
    <div class="pr"><span>Proteína · Carbs · Grasa</span><span class="v num">${C.p} · ${C.c} · ${C.f} g</span></div>
    <div class="pr"><span>Agua</span><span class="v num">${ml(C.water*250)} ml</span></div>
-   <div class="pr"><span class="mut" style="font-size:.765rem">${(()=>{const F=factorial(P);return`Método factorial ADA/MINSAL: ${F.st==='obesidad'?'exceso de peso':F.st} con actividad ${['ligera','moderada','intensa'][F.lv]} → <b>${num(F.kcalkg)} kcal por kg</b> × ${num(+P.peso)} kg.${P.obj==='bajar'&&F.st!=='obesidad'?' Para bajar se restan 5 kcal/kg.':''}${P.obj==='subir'&&F.st!=='enflaquecido'?' Para subir se suman 5 kcal/kg.':''} Es una estimación: un nutricionista puede ajustarla.`})()}</span></div></div>
+   <div class="pr"><span class="mut" style="font-size:.765rem">${(()=>{const F=factorial(P);const m=(+P.altura)/100;return`Método factorial ADA/MINSAL: tu IMC es ${num(+((+P.peso)/(m*m)).toFixed(1))} (${F.st==='obesidad'?'exceso de peso':F.st}) y tu actividad es ${['ligera','moderada','intensa'][F.lv]} → <b>${num(F.kcalkg)} kcal por kg</b> × ${num(+P.peso)} kg.${P.obj==='bajar'&&F.st!=='obesidad'?' Para bajar se restan 5 kcal/kg.':''}${P.obj==='subir'&&F.st!=='enflaquecido'?' Para subir se suman 5 kcal/kg.':''} Es una estimación: un nutricionista puede ajustarla.`})()}</span></div></div>
   <div class="glab">Comida</div><div class="grp">
    <button class="pr btnrow" data-act="avoid"><span>No me gusta o alergias<small class="mut" style="display:block;font-size:.765rem">${avn.length?esc(avn.join(', ')):'Nada por ahora'}</small></span>${CHEV}</button>
    <div class="pr" style="display:block;padding:14px 16px"><span style="display:block;margin-bottom:10px">Prefiero recetas</span><div class="row" style="flex-wrap:wrap;gap:8px">${PREFS.map(([k,n])=>`<button class="chip ${(P.pref||[]).includes(k)?'on':''}" data-pref="${k}" aria-pressed="${(P.pref||[]).includes(k)}">${n}</button>`).join('')}</div></div></div>

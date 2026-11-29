@@ -247,7 +247,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .opt{display:flex;align-items:center;gap:14px;border:2px solid var(--line);background:var(--card);border-radius:20px;padding:14px 16px;cursor:pointer;text-align:left;min-height:68px}
 .opt b{display:block;font-size:16px}.opt small{display:block;color:var(--mut);font-size:14px}
 .opt.on{border-color:var(--or);background:var(--or2)}
-.obf{display:flex;flex-direction:column;gap:10px;margin-top:22px}.obh{margin:0;min-height:20px;text-align:center;font-size:14px;font-weight:600;color:var(--mut)}.obh:empty{min-height:0}.obh.on{color:#dc2626;animation:obsh .35s}@keyframes obsh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}.btn.dis{opacity:.45}.stp input::placeholder{color:var(--mut);opacity:.5;font-weight:500;font-size:.6em}
+.obf{display:flex;flex-direction:column;gap:10px;margin-top:22px}.note{background:var(--li);border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.45;margin-top:14px}.obh{margin:0;min-height:20px;text-align:center;font-size:14px;font-weight:600;color:var(--mut)}.obh:empty{min-height:0}.obh.on{color:#dc2626;animation:obsh .35s}@keyframes obsh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}.btn.dis{opacity:.45}.stp input::placeholder{color:var(--mut);opacity:.5;font-weight:500;font-size:.6em}
 .plan{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
 .plan div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}.plan b{display:block;font:800 24px var(--ff)}.plan span{font-size:13px;color:var(--mut)}
 .plan .wide{grid-column:1/-1;background:var(--or);border-color:var(--or);color:#fff}.plan .wide span{color:#fff;opacity:.9}.plan .wide b{font-size:40px}
@@ -839,6 +839,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Da
 // ---------- SALUD / RELOJ (vía Atajos de iPhone) ----------
 const APP_URL=/\.github\.io$/.test(location.hostname)?location.origin+location.pathname.replace(/index\.html$/,''):'https://thimezx.github.io/Track/';
 const SC_NAME='TRACK';
+const isApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 S.health=S.health||{};
 const pnum=v=>{if(v==null)return NaN;let s=String(v).trim().match(/-?[\d.,]+/);if(!s)return NaN;s=s[0];if(/[.,]\d{3}(?:[.,]|$)/.test(s)&&!/[.,]\d{1,2}$/.test(s))s=s.replace(/[.,]/g,'');else s=s.replace(/\.(?=\d{3}(?:\D|$))/g,'').replace(',','.');return parseFloat(s)};
 function applyHealth(q){
@@ -856,14 +857,25 @@ function applyHealth(q){
   return got;
 }
 function healthFromURL(){let q;try{q=new URLSearchParams(location.search)}catch(e){return}
-  if(!q.has('hk'))return;const got=applyHealth(q);
+  if(!q.has('hk'))return;
+  if(isIOS&&!isApp()&&!S.ob){safariHK(q);return true}const got=applyHealth(q);
   try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
   setTimeout(()=>toast(got.length?'Salud sincronizada: '+got.join(' · '):'Sincronizado, pero Salud no tenía datos de hoy'),2400);
 }
-async function healthFromClipboard(){try{const t=await navigator.clipboard.readText();const i=t.indexOf('hk=');if(i<0)throw 0;const got=applyHealth(new URLSearchParams(t.slice(t.indexOf('?')>=0?t.indexOf('?')+1:i)));render();toast(got.length?'Salud sincronizada: '+got.join(' · '):'Sin datos nuevos')}catch(e){toast('No encontré datos de Salud copiados')}}
-const runShortcut=()=>{location.href='shortcuts://run-shortcut?name='+encodeURIComponent(SC_NAME)};
+async function healthFromClipboard(){try{const t=await navigator.clipboard.readText();const i=t.indexOf('hk=');if(i<0)throw 0;const got=applyHealth(new URLSearchParams(t.slice(t.indexOf('?')>=0?t.indexOf('?')+1:i)));try{localStorage.removeItem('track-hkwait')}catch(_){}if($('#sheet').classList.contains('on')&&$('[data-hkp]'))closeSheet();render();toast(got.length?'Salud sincronizada: '+got.join(' · '):'Sin datos nuevos')}catch(e){toast('No encontré datos de Salud copiados')}}
+const runShortcut=()=>{try{localStorage.setItem('track-hkwait',Date.now())}catch(_){}location.href='shortcuts://run-shortcut?name='+encodeURIComponent(SC_NAME)};
+function hkPending(){let t=0;try{t=+localStorage.getItem('track-hkwait')||0}catch(_){}return t&&Date.now()-t<6*60000}
+function hkPrompt(){if(!S.ob||!hkPending()||!$('#lock').hidden)return;if($('#sheet').classList.contains('on')&&$('[data-hkp]'))return;
+  openSheet(shHead('Datos del reloj')+`<div data-hkp style="text-align:center;padding:4px 0 6px">${badgeSmall('walk')}<p style="font-size:17px;margin:14px 0 6px"><b>Tus datos de Salud están listos.</b></p><p class="mut" style="margin:0 0 18px">Toca el botón y luego <b>Pegar</b> en el globo que aparece.</p><button class="btn o w" data-act="hpaste">Cargar datos del reloj</button><button class="btn t w" style="margin-top:6px" data-act="hkcancel">Ahora no</button></div>`)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(hkPrompt,350)});
+window.addEventListener('pageshow',()=>setTimeout(hkPrompt,900));
+function safariHK(q){const data=APP_URL+'?'+q.toString();const o=$('#ob');o.hidden=false;o.classList.add('wel');
+  o.innerHTML=`<div class="obw" style="justify-content:space-between"><div></div><div style="text-align:center"><div class="wm" style="font-size:clamp(56px,17vw,84px);justify-content:center"><span>TR</span>${carrotA()}<span>CK</span></div>
+  <p style="font-size:20px;font-weight:700;margin:22px auto 8px;max-width:320px">Esto se abrió en Safari</p><p style="font-size:16px;margin:0 auto;max-width:320px;opacity:.95">Tu TRACK vive en el ícono de tu pantalla de inicio. Tu atajo es de la versión anterior: tócalo abajo para llevar estos datos y luego actualiza el atajo (Perfil › Reloj y Salud).</p></div>
+  <div class="col" style="gap:10px"><button class="btn w" style="background:#fff;color:#c2410c" id="hkcopy">Copiar datos del reloj</button><p id="hkmsg" style="text-align:center;margin:0;min-height:44px;font-size:15px"></p></div></div>`;
+  $('#hkcopy').onclick=async()=>{try{await navigator.clipboard.writeText(data);$('#hkmsg').innerHTML='Listo. Abre <b>TRACK</b> desde tu pantalla de inicio → <b>Perfil</b> → <b>Reloj y Salud</b> → <b>Pegar datos copiados</b>.';try{localStorage.setItem('track-hkwait',Date.now())}catch(_){}}catch(e){$('#hkmsg').textContent='No pude copiar. Abre TRACK desde tu pantalla de inicio y toca Actualizar.'}}}
 const ago=t=>{if(!t)return'nunca';const m=R((Date.now()-t)/60000);return m<1?'recién':m<60?`hace ${m} min`:m<1440?`hace ${R(m/60)} h`:dAt(0)&&new Date(t).toLocaleDateString('es-CL',{day:'numeric',month:'short'})};
-function healthCard(){const H=S.health[dkey(off)];if(!H&&!S.lastSync)return'';return`<div class="hbar"><span>${badgeSmall('walk').replace('width="52" height="52"','width="40" height="40"')}</span><span class="grow"><b class="num">${H&&H.steps!=null?ml(H.steps):'—'}</b> pasos${H&&H.min?` · <b class="num">${H.min}</b> min de ejercicio`:''}<small>Del reloj · ${ago(S.lastSync)}</small></span><button class="lnk" data-act="hsync">Actualizar</button></div>`}
+function healthCard(){const H=S.health[dkey(off)];if(!H&&!S.lastSync&&!(S.watchBrand&&isIOS))return'';return`<div class="hbar"><span>${badgeSmall('walk').replace('width="52" height="52"','width="40" height="40"')}</span><span class="grow"><b class="num">${H&&H.steps!=null?ml(H.steps):'—'}</b> pasos${H&&H.min?` · <b class="num">${H.min}</b> min de ejercicio`:''}<small>Del reloj · ${ago(S.lastSync)}</small></span><button class="lnk" data-act="hsync">Actualizar</button></div>`}
 const SC_ICLOUD='https://www.icloud.com/shortcuts/0a0f72952c9b4aaa970d981abeefdc27';
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const BRANDS=[['apple','Apple Watch'],['xiaomi','Xiaomi'],['otro','Otra marca']];
@@ -879,16 +891,17 @@ function guideHTML(ob,brand){brand=brand||'apple';
  let h=`<p class="mut" style="margin-top:-4px">TRACK lee de Salud tus calorías activas, pasos, minutos de ejercicio y peso con un atajo de iPhone.</p>`+(ob?'':`<div class="sec" style="margin-top:14px">¿Qué reloj tienes?</div>${brandPick(brand,'data-gbrand')}`)
   +brandIntro(brand)+`<a class="btn o w" href="${SC_ICLOUD}" target="_blank" rel="noopener">Agregar a Atajos</a>
   <p class="mut" style="margin:10px 0 0">Se abre Atajos: toca <b>Agregar atajo</b>. La primera vez que corra te pedirá permiso para leer Salud; toca <b>Permitir</b> en todo.</p>
-  <div class="sec">${brand==='apple'?'2':'3'}. Úsalo como ícono de TRACK</div>
-  <a class="btn l w" href="${APP_URL}track-icono.png" target="_blank" rel="noopener">Abrir el ícono de TRACK</a>
-  <ol class="guide" style="margin-top:12px"><li>Mantén presionado el ícono → <b>Guardar en Fotos</b>.</li><li>En Atajos abre el atajo <b>TRACK</b> → toca <b>⌄</b> junto al nombre → <b>Agregar a pantalla de inicio</b>.</li><li>Toca el ícono → <b>Elegir foto</b> → el de TRACK. Nómbralo <b>TRACK</b> y toca <b>Agregar</b>.</li><li>Entra siempre desde ese ícono: cada vez leerá tu reloj y abrirá TRACK con todo actualizado.</li></ol>
+  <div class="sec">${brand==='apple'?'2':'3'}. Así se usa</div>
+  <ol class="guide" style="margin-top:0"><li>Abre siempre TRACK desde <b>su ícono</b> en tu pantalla de inicio.</li><li>Toca <b>Actualizar</b> en la tarjeta del reloj (en Hoy). Se abre Atajos, lee Salud y copia tus datos.</li><li>Vuelve con <b>◀ TRACK</b>, arriba a la izquierda.</li><li>Toca <b>Cargar datos del reloj</b> y luego <b>Pegar</b>.</li></ol>
+  <p class="mut">iPhone no deja que un atajo abra directo una app de pantalla de inicio: si abre un link, se va a Safari, que tiene su propia memoria. Por eso los datos viajan copiados.</p>
+  <div class="note"><b>¿Ya tenías el atajo?</b> Ábrelo en Atajos y cambia la última acción, <b>Abrir URL</b>, por <b>Copiar en portapapeles</b> con el mismo texto. Si no, te seguirá abriendo Safari.</div>
   <details class="man"><summary>Prefiero armar el atajo yo</summary><div class="sec">Paso a paso</div>
  <ol class="guide"><li>Abre la app <b>Atajos</b> y toca <b>+</b>. Nómbralo exactamente <b>${SC_NAME}</b>.</li>
  <li>Agrega <b>Buscar muestras de salud</b>: tipo <b>Energía activa</b>, fecha de inicio <b>es hoy</b>. Luego <b>Calcular estadísticas</b> → <b>Suma</b>.</li>
  <li>Repite con <b>Pasos</b> (Suma) y con <b>Minutos de ejercicio</b> (Suma).</li>
  <li>Agrega <b>Buscar muestras de salud</b>: tipo <b>Peso</b>, ordenar por <b>Fecha de inicio</b>, <b>Más reciente primero</b>, límite <b>1</b>.</li>
  <li>Agrega <b>Texto</b> y escribe este link, reemplazando cada palabra en mayúsculas por la variable correspondiente:<div class="code" id="sclink">${APP_URL}?hk=1&amp;kcal=ENERGIA&amp;steps=PASOS&amp;min=MINUTOS&amp;kg=PESO</div><button class="btn l sm" data-act="copylink">Copiar link</button></li>
- <li>Agrega <b>Abrir URL</b> con ese texto.</li></ol>
+ <li>Agrega <b>Copiar en portapapeles</b> con ese texto. No uses Abrir URL: eso abre Safari.</li></ol>
  </details>
   <div class="sec">Para que las calorías no se cuenten dos veces</div>
  <p class="mut" style="margin-top:0">El reloj ya mide todo lo que te mueves. Si sincronizas, conviene que tu nivel de actividad en Perfil sea <b>Sedentaria</b> y que no registres a mano los entrenamientos que el reloj ya grabó.</p>
@@ -1130,7 +1143,7 @@ function avoidSheet(fromOb){const P=fromOb?OB.d:S.profile;const h=`${fromOb?'':s
 // ---------- BIENVENIDA ----------
 let OB=null;
 const OBSTEPS=['wel','name','body','size','goal','act','avoid','watch','plan'];
-function startOB(){const d=JSON.parse(JSON.stringify(fresh().profile));Object.assign(d,{sexo:'',edad:'',altura:'',peso:'',meta:'',act:'',obj:''});OB={i:0,d};renderOB()}
+function startOB(){try{const sv=JSON.parse(localStorage.getItem('track-ob')||'null');if(sv&&sv.d&&Date.now()-(sv.t||0)<14*864e5){OB=sv;renderOB();return}}catch(_){}const d=JSON.parse(JSON.stringify(fresh().profile));Object.assign(d,{sexo:'',edad:'',altura:'',peso:'',meta:'',act:'',obj:''});OB={i:0,d};renderOB()}
 const OBDEF={edad:30,altura:170,peso:70,meta:65};
 const okN=(v,a,b)=>v!==''&&v!=null&&isFinite(+v)&&+v>=a&&+v<=b;
 function obErr(s){const d=OB.d;
@@ -1141,7 +1154,8 @@ function obErr(s){const d=OB.d;
   if(s==='act')return d.act?'':'Elige tu nivel de actividad';
   if(s==='watch'){if(!OB.watch)return'Elige una opción';if(OB.watch==='si'&&!OB.brand)return'Elige la marca de tu reloj';return''}
   return''}
-function obSync(){const s=OBSTEPS[OB.i],e=obErr(s),b=$('#ob [data-ob="next"]'),h=$('#obh');if(!b||s==='wel')return;b.classList.toggle('dis',!!e);b.setAttribute('aria-disabled',!!e);if(h){h.textContent=e;h.classList.remove('on')}}
+function saveOB(){try{if(OB&&OB.i>0)localStorage.setItem('track-ob',JSON.stringify({...OB,t:Date.now()}))}catch(_){}}
+function obSync(){saveOB();const s=OBSTEPS[OB.i],e=obErr(s),b=$('#ob [data-ob="next"]'),h=$('#obh');if(!b||s==='wel')return;b.classList.toggle('dis',!!e);b.setAttribute('aria-disabled',!!e);if(h){h.textContent=e;h.classList.remove('on')}}
 function stp(k,v,st,unit){return`<div class="stp" style="margin-top:8px"><button data-obs="${k}:${-st}" aria-label="Menos">−</button><input data-obf="${k}" type="number" inputmode="decimal" value="${v}" placeholder="${OBDEF[k]?'ej. '+OBDEF[k]:''}" aria-label="${unit}"><button data-obs="${k}:${st}" aria-label="Más">+</button></div><div class="mut" style="text-align:center;margin-top:4px">${unit}</div>`}
 function renderOB(){
   const o=$('#ob'),s=OBSTEPS[OB.i],d=OB.d;o.hidden=false;o.classList.toggle('wel',s==='wel');
@@ -1159,7 +1173,7 @@ function renderOB(){
   const ni=$('#obn');if(ni){ni.oninput=e=>{OB.d.name=e.target.value;obSync()};setTimeout(()=>ni.focus(),250)}
   $$('#ob [data-obf]').forEach(i=>i.oninput=e=>{const k=e.target.dataset.obf,v=e.target.value.replace(',','.');OB.d[k]=v===''?'':+v;obSync()});obSync()
 }
-function finishOB(){S.profile=OB.d;['edad','altura','peso','meta','act'].forEach(k=>S.profile[k]=+S.profile[k]||0);S.profile.meta=S.profile.obj==='mantener'?S.profile.peso:S.profile.meta;S.weights=[{d:dkey(0),kg:+S.profile.peso}];S.ob=true;save();$('#ob').hidden=true;$('#ob').innerHTML='';go('hoy');if(OB.imp){importSheet()}else toast(`Listo${S.profile.name?', '+S.profile.name:''}. Tu meta es ${ml(calc().goal)} kcal.`)}
+function finishOB(){try{localStorage.removeItem('track-ob')}catch(_){}S.profile=OB.d;['edad','altura','peso','meta','act'].forEach(k=>S.profile[k]=+S.profile[k]||0);S.profile.meta=S.profile.obj==='mantener'?S.profile.peso:S.profile.meta;S.weights=[{d:dkey(0),kg:+S.profile.peso}];S.ob=true;save();$('#ob').hidden=true;$('#ob').innerHTML='';go('hoy');if(OB.imp){importSheet()}else toast(`Listo${S.profile.name?', '+S.profile.name:''}. Tu meta es ${ml(calc().goal)} kcal.`)}
 
 // ---------- RENDER ----------
 function render(){
@@ -1181,10 +1195,11 @@ document.addEventListener('click',e=>{
   if(d.act==='hguide'){shortcutGuide();return}
   if(d.act==='hsync'){runShortcut();return}
   if(d.act==='hpaste'){healthFromClipboard();return}
+  if(d.act==='hkcancel'){try{localStorage.removeItem('track-hkwait')}catch(_){}closeSheet();return}
   if(d.act==='copylink'){const txt=APP_URL+'?hk=1&kcal=ENERGIA&steps=PASOS&min=MINUTOS&kg=PESO';try{navigator.clipboard.writeText(txt).then(()=>toast('Link copiado'),()=>toast('Mantén presionado el link para copiarlo'))}catch(_){toast('Mantén presionado el link para copiarlo')}return}
   if(d.k){keyIn(d.k);return}
   if(d.act==='bio'){tryBio();return}
-  if(d.act==='forgot'){if(d.sure){localStorage.removeItem(K);S=fresh();S.prods={};S.lock={on:false};save();unlock();applyTheme();startOB();return}d.sure=1;t.textContent='Toca otra vez: se borrarán todos tus datos';return}
+  if(d.act==='forgot'){if(d.sure){localStorage.removeItem(K);localStorage.removeItem('track-ob');S=fresh();S.prods={};S.lock={on:false};save();unlock();applyTheme();startOB();return}d.sure=1;t.textContent='Toca otra vez: se borrarán todos tus datos';return}
   if(d.lockset){const v=d.lockset;if(v==='off'){S.lock={on:false};save();render();toast('Bloqueo desactivado');return}if(v==='pin'){if(S.lock.on&&!S.lock.cred)return;if(S.lock.on){S.lock.cred=null;save();render();toast('Face ID desactivado; queda el PIN');return}pinSheet(false);return}if(v==='change'){pinSheet(false);return}
     if(v==='bio'){bioAvail().then(ok=>{if(!ok){toast('Este teléfono o navegador no permite Face ID aquí. Usa el PIN.');return}if(S.lock.on){bioRegister().then(c=>{S.lock.cred=c;save();render();toast('Face ID / huella activado')}).catch(()=>toast('No se pudo activar Face ID'))}else pinSheet(true)});return}}
   if(d.bc){const P=S.prods[d.bc];foodDetail({bc:d.bc,g:P.sg||100,meal:FS.meal||mealNow()});return}
@@ -1198,7 +1213,7 @@ document.addEventListener('click',e=>{
   if(d.act==='saveplan'){for(const m in PD.meals){for(const g in PD.meals[m])if(!(PD.meals[m][g]>0))delete PD.meals[m][g];if(!Object.keys(PD.meals[m]).length)delete PD.meals[m]}if(!Object.keys(PD.meals).length){toast('Agrega al menos una porción');return}S.plan=PD;save();closeSheet();render();toast(`Plan guardado: ${ml(planTotals(PD.meals).kcal)} kcal al día`);return}
   if(d.act==='delplan'){const old=S.plan;S.plan=null;save();closeSheet();render();toast('Plan quitado',()=>{S.plan=old;save();render()});return}
   // bienvenida
-  if(d.ob){if(d.ob==='imp'){OB.imp=true;OB.i++;renderOB();return}if(d.ob==='demo'){seedDemo();$('#ob').hidden=true;go('hoy');toast('Datos de ejemplo cargados');return}
+  if(d.ob){if(d.ob==='imp'){OB.imp=true;OB.i++;renderOB();return}if(d.ob==='demo'){try{localStorage.removeItem('track-ob')}catch(_){}seedDemo();$('#ob').hidden=true;go('hoy');toast('Datos de ejemplo cargados');return}
     if(d.ob==='back'){OB.i=Math.max(0,OB.i-1);renderOB();return}
     {const er=obErr(OBSTEPS[OB.i]);if(er){const h=$('#obh');if(h){h.textContent=er;h.classList.remove('on');void h.offsetWidth;h.classList.add('on')}buzz(20);const f=$('#ob .obb input');if(f&&OBSTEPS[OB.i]!=='watch'){const bad=[...$$('#ob .obb input')].find(x=>x.value.trim()==='')||f;bad.focus()}return}}
     if(OBSTEPS[OB.i]==='plan'){finishOB();return}OB.i++;renderOB();return}
@@ -1271,7 +1286,7 @@ document.addEventListener('click',e=>{
   if(a==='import'){openSheet(shHead('Restaurar respaldo')+`<p class="mut" style="margin-top:-6px">Pega aquí el texto del respaldo. Reemplazará lo que tienes ahora.</p><textarea id="imp" aria-label="Respaldo"></textarea><p class="mut" id="ierr" role="alert" style="color:var(--bad);min-height:20px"></p><button class="btn o w" data-act="doimport">Restaurar</button>`);return}
   if(a==='doimport'){try{const x=JSON.parse($('#imp').value);if(x.v!==2||!x.profile)throw 0;S=x;save();applyTheme();closeSheet();render();toast('Respaldo restaurado')}catch(_){$('#ierr').textContent='Ese texto no es un respaldo de TRACK.'}return}
   if(a==='cleardemo'){const P=S.profile;S=fresh();S.profile=P;S.ob=true;S.weights=[{d:dkey(0),kg:+P.peso}];save();render();toast('Datos de ejemplo borrados');return}
-  if(a==='reset'){if(d.sure){localStorage.removeItem(K);S=fresh();save();applyTheme();startOB();return}d.sure=1;t.querySelector('span').textContent='Toca otra vez para confirmar';return}
+  if(a==='reset'){if(d.sure){localStorage.removeItem(K);localStorage.removeItem('track-ob');S=fresh();save();applyTheme();startOB();return}d.sure=1;t.querySelector('span').textContent='Toca otra vez para confirmar';return}
 });
 function expSheet(j){openSheet(shHead('Tu respaldo')+`<p class="mut" style="margin-top:-6px">Mantén presionado, selecciona todo y copia.</p><textarea readonly>${esc(j)}</textarea>`)}
 document.addEventListener('change',e=>{if(e.target.dataset.addg!==undefined){const m=e.target.dataset.addg,g=e.target.value;if(g){(PD.meals[m]=PD.meals[m]||{})[g]=1;planEditor()}return}if(e.target.id==='puse'){PD.use=e.target.checked;return}const k=e.target.dataset.pf;if(k){const v=e.target.value;S.profile[k]=k==='name'?v:+v;if(k==='peso'){S.weights=S.weights.filter(x=>x.d!==dkey(0));S.weights.push({d:dkey(0),kg:+v})}save();render();return}const o=e.target.dataset.obf;if(o){OB.d[o]=+e.target.value}});
@@ -1285,7 +1300,7 @@ document.addEventListener('keydown',e=>{
 function splash(){const s=$('#splash'),rm=matchMedia('(prefers-reduced-motion:reduce)').matches;s.innerHTML=`<div class="wm" aria-label="TRACK"><span>TR</span>${carrotA('anim')}<span>CK</span></div>`;s.classList.remove('out');clearTimeout(s._t);s._t=setTimeout(()=>s.classList.add('out'),rm?900:2200)}
 $('#splash').addEventListener('click',()=>$('#splash').classList.add('out'));
 try{const l=document.createElement('link');l.rel='icon';l.href='data:image/svg+xml,'+encodeURIComponent(ICON_SVG);document.head.appendChild(l)}catch(e){}
-healthFromURL();applyTheme();splash();render();if(!S.ob)startOB();else if(S.lock&&S.lock.on)showLock(true);
+applyTheme();const SAF=healthFromURL();splash();render();if(SAF){}else if(!S.ob)startOB();else{if(S.lock&&S.lock.on)showLock(true);setTimeout(hkPrompt,2600)}
 
 }
 </script>

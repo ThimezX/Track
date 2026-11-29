@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>
 /* marca */
-.splash{position:fixed;inset:0;z-index:20;background:#ff5b1f;display:grid;place-items:center;cursor:pointer;transition:opacity 380ms ease,visibility 0s linear 380ms}
+.splash{position:fixed;inset:0;z-index:20;background:var(--or,#ff5b1f);display:grid;place-items:center;cursor:pointer;transition:opacity 380ms ease,visibility 0s linear 380ms}
 .splash.out{opacity:0;visibility:hidden}
 .wm{color:#fff;font:800 clamp(66px,21vw,104px)/1 Archivo,system-ui,sans-serif;letter-spacing:-.03em;white-space:nowrap;display:flex;align-items:baseline}
 .wm .ca{height:.938em;width:.704em;margin:0 -.009em 0 .061em;align-self:baseline;transform:translateY(.107em)}
@@ -33,9 +33,9 @@
 @keyframes pop{from{opacity:0;transform:scale(.6)}}
 @keyframes grow{from{opacity:0;transform:scale(.4) rotate(-8deg)}}
 @keyframes fade{from{opacity:0}}
-.icon{width:84px;height:84px;border-radius:22%;background:linear-gradient(#ff7a3d,#ff5b1f);display:grid;place-items:center;box-shadow:0 8px 20px color-mix(in srgb,var(--or) 33%,transparent);flex:none}
+.icon{width:84px;height:84px;border-radius:22%;background:linear-gradient(color-mix(in srgb,var(--or) 84%,#fff),var(--or));display:grid;place-items:center;box-shadow:0 8px 20px color-mix(in srgb,var(--or) 33%,transparent);flex:none}
 .icon .ca{width:52%;height:auto}
-.brand{background:#ff5b1f;border-radius:18px;padding:18px 10px;display:grid;place-items:center;margin-top:12px}.brand .wm{font-size:52px}
+.brand{background:var(--or);border-radius:18px;padding:18px 10px;display:grid;place-items:center;margin-top:12px}.brand .wm{font-size:52px}
 @media(prefers-reduced-motion:reduce){.anim *,.wm span{animation:none!important;stroke-dashoffset:0!important}}
 
 /* VOICE: enérgica y cálida, una app de bolsillo que se usa todos los días
@@ -236,7 +236,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 .pr{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px;min-height:56px;border-top:1px solid var(--line)}
 .pr:first-child{border-top:0}.pr>span{font-size:.882rem}.pr input,.pr select{width:auto;max-width:150px;text-align:right;min-height:40px;background:var(--li);border:0}
 .pr .v{font-weight:700}.pr.btnrow{cursor:pointer;width:100%;border-left:0;border-right:0;border-bottom:0;background:none;text-align:left;font:.882rem var(--ff)}
-.icon{width:72px;height:72px;border-radius:22%;background:#ff5b1f;display:grid;place-items:center;flex:none}.icon .ca{width:56%;height:auto}
+.icon{width:72px;height:72px;border-radius:22%;background:var(--or);display:grid;place-items:center;flex:none}.icon .ca{width:56%;height:auto}
 /* bienvenida */
 .ob{position:fixed;inset:0;z-index:15;background:var(--bg);display:flex;flex-direction:column;overflow:auto}
 .ob.wel{background:var(--or);color:#fff}
@@ -522,8 +522,9 @@ const rScene=(i)=>`<svg class="rsc" viewBox="0 0 160 128" aria-hidden="true"><ci
 
 // ---------- MARCA: la A es una zanahoria trazada como un recorrido ----------
 const LEAF='M0 0C-7-8-6-20 0-27C6-20 7-8 0 0Z';
-const carrotA=(cls='')=>`<svg class="ca ${cls}" viewBox="6 2 90 120" aria-hidden="true"><path class="r2" pathLength="1" d="M28 80C38 72 46 88 56 80S68 75 72 80" stroke="#fff" stroke-width="13" fill="none" stroke-linecap="round"/><path class="r1" pathLength="1" d="M19 107C29 74 42 34 50 15C58 34 71 74 81 107" stroke="#fff" stroke-width="17" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle class="d1" cx="19" cy="107" r="9.5" fill="#ff5b1f" stroke="#fff" stroke-width="6"/><circle class="d2" cx="81" cy="107" r="11" fill="#fff"/></svg>`;
-const ICON_SVG=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a3d"/><stop offset="1" stop-color="#ff5b1f"/></linearGradient></defs><rect width="1024" height="1024" fill="url(#g)"/><g transform="translate(247 190) scale(5.2)">${carrotA().replace(/<\/?svg[^>]*>/g,'')}</g></svg>`;
+const carrotA=(cls='',dot)=>`<svg class="ca ${cls}" viewBox="6 2 90 120" aria-hidden="true"><path class="r2" pathLength="1" d="M28 80C38 72 46 88 56 80S68 75 72 80" stroke="#fff" stroke-width="13" fill="none" stroke-linecap="round"/><path class="r1" pathLength="1" d="M19 107C29 74 42 34 50 15C58 34 71 74 81 107" stroke="#fff" stroke-width="17" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle class="d1" cx="19" cy="107" r="9.5" ${dot?`fill="${dot}"`:'fill="#ff5b1f" style="fill:var(--or,#ff5b1f)"'} stroke="#fff" stroke-width="6"/><circle class="d2" cx="81" cy="107" r="11" fill="#fff"/></svg>`;
+const iconSvg=(a='#ff5b1f',b='#ff7a3d')=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs><rect width="1024" height="1024" fill="url(#g)"/><g transform="translate(247 190) scale(5.2)">${carrotA('',a).replace(/<\/?svg[^>]*>/g,'')}</g></svg>`;
+const ICON_SVG=iconSvg();
 
 // cronómetro guiado
 let T=null;const TL=2*Math.PI*96;
@@ -880,7 +881,7 @@ const SC_NAME='TRACK';
 const isApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 S.health=S.health||{};
 // Atajos escribe los números con el formato regional del iPhone: en español "38,298" es 38,298 kcal (coma decimal) y "8.123" son 8.123 pasos.
-const VERSION='29 nov · 17:55';
+const VERSION='29 nov · 18:05';
 // Al abrir o volver a la app, revisa si hay una versión nueva publicada y se recarga sola
 async function checkUpdate(manual){if(!manual&&(location.protocol!=='https:'||document.hidden))return;if(manual)toast('Buscando actualización…');try{const r=await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
   if(manual&&(!m||m[1]===VERSION)){toast('Ya tienes la última versión');return}
@@ -1000,7 +1001,13 @@ let GB='apple';function shortcutGuide(b){if(b)GB=b;else GB=S.watchBrand||'apple'
 // ---------- TEMA ----------
 const ACC={naranja:['Naranja','#ff5b1f','#c9400b','#ff8a5c','#fff1ea','#2b1b12'],rojo:['Rojo','#e5383b','#c62f32','#ff7477','#fcebeb','#321818'],rosado:['Rosado','#e0407b','#c4346a','#ff7aa8','#fcecf2','#311922'],morado:['Morado','#8b5cf6','#7448e0','#b49bff','#f3effe','#241d34'],azul:['Azul','#2f6fed','#2b63d6','#7aa6ff','#eaf1fd','#162033'],turquesa:['Turquesa','#0e9aa7','#0b7c87','#3fd0dc','#e7f5f6','#112628'],verde:['Verde','#16a34a','#12843c','#4ad07c','#e8f6ed','#13281a'],grafito:['Grafito','#3f3f46','#3f3f46','#b4b4bb','#ececec','#232326']};
 const isDarkNow=()=>{const r=document.documentElement;return r.dataset.app?r.dataset.app==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
-function applyAccent(){const a=ACC[S.accent]||ACC.naranja,r=document.documentElement.style,dk=isDarkNow();r.setProperty('--or',a[1]);r.setProperty('--ord',dk?a[3]:a[2]);r.setProperty('--or2',dk?a[5]:a[4]);r.setProperty('--deep',a[2]);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=a[1]}
+let TI0=null,TIk='';
+function touchIcon(k){try{const l=document.querySelector('link[rel=apple-touch-icon]');if(!l)return;if(TI0==null)TI0=l.href;if(TIk===k)return;TIk=k;
+  if(k==='naranja'){l.href=TI0;return}const a=ACC[k][1],b=`color-mix(in srgb,${a} 84%,#fff)`;
+  const lite=(h=>{const n=parseInt(h.slice(1),16),m=v=>Math.round(v+(255-v)*.16);return'#'+[n>>16,n>>8&255,n&255].map(m).map(v=>v.toString(16).padStart(2,'0')).join('')})(a);
+  const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=180;c.getContext('2d').drawImage(img,0,0,180,180);if(TIk===k)l.href=c.toDataURL('image/png')};
+  img.src='data:image/svg+xml,'+encodeURIComponent(iconSvg(a,lite))}catch(e){}}
+function applyAccent(){const a=ACC[S.accent]||ACC.naranja,r=document.documentElement.style,dk=isDarkNow();r.setProperty('--or',a[1]);r.setProperty('--ord',dk?a[3]:a[2]);r.setProperty('--or2',dk?a[5]:a[4]);r.setProperty('--deep',a[2]);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=a[1];touchIcon(S.accent||'naranja')}
 try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>applyAccent())}catch(e){}
 function applyTheme(){const t=S.theme||'auto',r=document.documentElement;if(t==='auto'){delete r.dataset.app;r.style.removeProperty('color-scheme')}else{r.dataset.app=t;r.style.setProperty('color-scheme',t,'important')}applyAccent()}
 const isDark=()=>{const r=document.documentElement,t=r.dataset.app||r.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};

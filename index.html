@@ -842,7 +842,14 @@ const APP_URL=/\.github\.io$/.test(location.hostname)?location.origin+location.p
 const SC_NAME='TRACK';
 const isApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 S.health=S.health||{};
-const pnum=v=>{if(v==null)return NaN;let s=String(v).trim().match(/-?[\d.,]+/);if(!s)return NaN;s=s[0];if(/[.,]\d{3}(?:[.,]|$)/.test(s)&&!/[.,]\d{1,2}$/.test(s))s=s.replace(/[.,]/g,'');else s=s.replace(/\.(?=\d{3}(?:\D|$))/g,'').replace(',','.');return parseFloat(s)};
+// Atajos escribe los números con el formato regional del iPhone: en español "38,298" es 38,298 kcal (coma decimal) y "8.123" son 8.123 pasos.
+const DEC=(()=>{try{return new Intl.NumberFormat(navigator.language||'es-CL').format(1.5).includes(',')?',':'.'}catch(e){return','}})();
+const pnum=v=>{if(v==null)return NaN;let m=String(v).trim().match(/-?\d[\d.,]*/);if(!m)return NaN;let s=m[0].replace(/[.,]$/,'');
+  const hasC=s.includes(','),hasD=s.includes('.');let dec;
+  if(hasC&&hasD)dec=s.lastIndexOf(',')>s.lastIndexOf('.')?',':'.';
+  else if(hasC||hasD){const c=hasC?',':'.',n=s.split(c).length-1;dec=n>1?(c===','?'.':','):(c===DEC?c:(/^\d{1,3}$/.test(s.split(c)[1])&&s.split(c)[1].length===3?(c===','?'.':','):c))}
+  else dec='.';
+  const th=dec===','?'.':',';s=s.split(th).join('').replace(dec,'.');return parseFloat(s)};
 function applyHealth(q){
   const d=q.get('d')&&/^\d{4}-\d{2}-\d{2}$/.test(q.get('d'))?q.get('d'):dkey(0);
   const kcal=pnum(q.get('kcal')),steps=pnum(q.get('steps')),min=pnum(q.get('min')),kg=pnum(q.get('kg'));

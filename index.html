@@ -846,6 +846,9 @@ const pnum=v=>{if(v==null)return NaN;let s=String(v).trim().match(/-?[\d.,]+/);i
 function applyHealth(q){
   const d=q.get('d')&&/^\d{4}-\d{2}-\d{2}$/.test(q.get('d'))?q.get('d'):dkey(0);
   const kcal=pnum(q.get('kcal')),steps=pnum(q.get('steps')),min=pnum(q.get('min')),kg=pnum(q.get('kg'));
+  // Un día real no pasa de ~5.000 kcal activas, 100.000 pasos ni 24 h de ejercicio. Si llega más, el atajo está sumando más que hoy.
+  const bad=[];if(kcal>5000)bad.push(['Energía activa',ml(kcal)+' kcal']);if(steps>100000)bad.push(['Pasos',ml(steps)]);if(min>1440)bad.push(['Minutos de ejercicio',ml(min)]);
+  if(bad.length){setTimeout(()=>healthBad(bad),400);return null}
   const H=S.health[d]=S.health[d]||{};let got=[];
   if(kcal>=0){H.kcal=R(kcal);got.push(`${ml(kcal)} kcal activas`)}
   if(steps>=0){H.steps=R(steps);got.push(`${ml(steps)} pasos`)}
@@ -857,13 +860,19 @@ function applyHealth(q){
   S.lastSync=Date.now();save();
   return got;
 }
+function healthBad(bad){openSheet(shHead('Datos del reloj raros')+`<p style="margin-top:-4px">El atajo mandó números imposibles para un solo día, así que <b>no los cargué</b>:</p><div class="card" style="margin:12px 0">${bad.map(([a,b])=>`<div class="row sp" style="min-height:40px"><span>${a}</span><b class="num">${b}</b></div>`).join('')}</div>
+  <p class="mut">Casi siempre es porque el atajo está sumando todo tu historial de Salud, no solo hoy. Arréglalo así:</p>
+  <ol class="guide"><li>Abre <b>Atajos</b> y toca los <b>···</b> del atajo <b>TRACK</b>.</li><li>En cada acción <b>Buscar muestras de salud</b> (Energía activa, Pasos y Minutos de ejercicio) revisa que haya un filtro <b>Fecha de inicio · es hoy</b>. Si no está, toca <b>Agregar filtro</b> y agrégalo.</li><li>Si dice <b>Límite</b> activado en esas tres, apágalo (solo el Peso lleva límite 1).</li><li>Vuelve a TRACK y toca <b>Actualizar</b>.</li></ol>
+  <button class="btn o w" style="margin-top:8px" data-act="close">Entendido</button>`)}
+function cleanBadHealth(){let ch=false;for(const d in S.health){const H=S.health[d];if(H&&(H.kcal>5000||H.steps>100000)){delete S.health[d];ch=true}}for(const d in S.days){const D=S.days[d];if(D&&D.ex){const n=D.ex.length;D.ex=D.ex.filter(x=>!(x.src==='salud'&&x.kcal>5000));if(D.ex.length!==n)ch=true}}if(ch)save()}
+cleanBadHealth();
 function healthFromURL(){let q;try{q=new URLSearchParams(location.search)}catch(e){return}
   if(!q.has('hk'))return;
-  if(isIOS&&!isApp()&&!S.ob){safariHK(q);return true}const got=applyHealth(q);
+  if(isIOS&&!isApp()&&!S.ob){safariHK(q);return true}const got=applyHealth(q);if(!got){try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}return}
   try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
   setTimeout(()=>toast(got.length?'Salud sincronizada: '+got.join(' · '):'Sincronizado, pero Salud no tenía datos de hoy'),2400);
 }
-async function healthFromClipboard(){try{const t=await navigator.clipboard.readText();const i=t.indexOf('hk=');if(i<0)throw 0;const got=applyHealth(new URLSearchParams(t.slice(t.indexOf('?')>=0?t.indexOf('?')+1:i)));try{localStorage.removeItem('track-hkwait')}catch(_){}if($('#sheet').classList.contains('on')&&$('[data-hkp]'))closeSheet();render();toast(got.length?'Salud sincronizada: '+got.join(' · '):'Sin datos nuevos')}catch(e){toast('No encontré datos de Salud copiados')}}
+async function healthFromClipboard(){try{const t=await navigator.clipboard.readText();const i=t.indexOf('hk=');if(i<0)throw 0;const got=applyHealth(new URLSearchParams(t.slice(t.indexOf('?')>=0?t.indexOf('?')+1:i)));try{localStorage.removeItem('track-hkwait')}catch(_){}if($('#sheet').classList.contains('on')&&$('[data-hkp]'))closeSheet();render();if(!got)return;toast(got.length?'Salud sincronizada: '+got.join(' · '):'Sin datos nuevos')}catch(e){toast('No encontré datos de Salud copiados')}}
 const runShortcut=()=>{try{localStorage.setItem('track-hkwait',Date.now())}catch(_){}location.href='shortcuts://run-shortcut?name='+encodeURIComponent(SC_NAME)};
 function hkPending(){let t=0;try{t=+localStorage.getItem('track-hkwait')||0}catch(_){}return t&&Date.now()-t<6*60000}
 function hkPrompt(){if(!S.ob||!hkPending()||!$('#lock').hidden)return;if($('#sheet').classList.contains('on')&&$('[data-hkp]'))return;

@@ -266,6 +266,10 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-delay:0ms!important;transition-duration:1ms!important}}
 
 .ob[hidden]{display:none}
+.hbar{display:flex;align-items:center;gap:12px;background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:10px 12px;margin-bottom:10px;font-size:15px}.hbar small{display:block;color:var(--mut);font-size:12px}
+.guide{padding-left:22px;margin:0}.guide li{margin:0 0 12px;line-height:1.5;font-size:15px}
+.code{font:600 13px/1.5 ui-monospace,Menlo,monospace;background:var(--li);border-radius:12px;padding:10px 12px;margin:8px 0;word-break:break-all;-webkit-user-select:all;user-select:all}
+
 /* bloqueo */
 .lock{position:fixed;inset:0;z-index:18;background:var(--bg);display:flex;overflow:auto}.lock[hidden]{display:none}
 .lkw{max-width:420px;width:100%;margin:auto;padding:calc(30px + var(--st)) 28px calc(24px + var(--sb))}
@@ -787,6 +791,54 @@ function pinSheet(withBio){LK={pin:'',stage:'new',first:'',tries:0,withBio};open
 async function lockRows(){}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(S.lock.on&&hiddenAt&&Date.now()-hiddenAt>60000&&$('#lock').hidden)showLock(true)});
 
+// ---------- SALUD / RELOJ (vía Atajos de iPhone) ----------
+const APP_URL='https://thimezx.github.io/t-9xq4m7v2k8wz3p/';
+const SC_NAME='TRACK';
+S.health=S.health||{};
+const pnum=v=>{if(v==null)return NaN;let s=String(v).trim().match(/-?[\d.,]+/);if(!s)return NaN;s=s[0];if(/[.,]\d{3}(?:[.,]|$)/.test(s)&&!/[.,]\d{1,2}$/.test(s))s=s.replace(/[.,]/g,'');else s=s.replace(/\.(?=\d{3}(?:\D|$))/g,'').replace(',','.');return parseFloat(s)};
+function applyHealth(q){
+  const d=q.get('d')&&/^\d{4}-\d{2}-\d{2}$/.test(q.get('d'))?q.get('d'):dkey(0);
+  const kcal=pnum(q.get('kcal')),steps=pnum(q.get('steps')),min=pnum(q.get('min')),kg=pnum(q.get('kg'));
+  const H=S.health[d]=S.health[d]||{};let got=[];
+  if(kcal>=0){H.kcal=R(kcal);got.push(`${ml(kcal)} kcal activas`)}
+  if(steps>=0){H.steps=R(steps);got.push(`${ml(steps)} pasos`)}
+  if(min>=0){H.min=R(min)}
+  H.at=Date.now();
+  const D=dayAt(d);D.ex=D.ex.filter(x=>x.src!=='salud');
+  if(H.kcal>0)D.ex.unshift({src:'salud',n:'Actividad del reloj',min:H.min||0,kcal:H.kcal});
+  if(kg>20&&kg<400&&d===dkey(0)){const w=+kg.toFixed(1);S.weights=S.weights.filter(x=>x.d!==d);S.weights.push({d,kg:w});S.profile.peso=w;got.push(`${num(w)} kg`)}
+  S.lastSync=Date.now();save();
+  return got;
+}
+function healthFromURL(){let q;try{q=new URLSearchParams(location.search)}catch(e){return}
+  if(!q.has('hk'))return;const got=applyHealth(q);
+  try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
+  setTimeout(()=>toast(got.length?'Salud sincronizada: '+got.join(' · '):'Sincronizado, pero Salud no tenía datos de hoy'),2400);
+}
+async function healthFromClipboard(){try{const t=await navigator.clipboard.readText();const i=t.indexOf('hk=');if(i<0)throw 0;const got=applyHealth(new URLSearchParams(t.slice(t.indexOf('?')>=0?t.indexOf('?')+1:i)));render();toast(got.length?'Salud sincronizada: '+got.join(' · '):'Sin datos nuevos')}catch(e){toast('No encontré datos de Salud copiados')}}
+const runShortcut=()=>{location.href='shortcuts://run-shortcut?name='+encodeURIComponent(SC_NAME)};
+const ago=t=>{if(!t)return'nunca';const m=R((Date.now()-t)/60000);return m<1?'recién':m<60?`hace ${m} min`:m<1440?`hace ${R(m/60)} h`:dAt(0)&&new Date(t).toLocaleDateString('es-CL',{day:'numeric',month:'short'})};
+function healthCard(){const H=S.health[dkey(off)];if(!H&&!S.lastSync)return'';return`<div class="hbar"><span>${badgeSmall('walk').replace('width="52" height="52"','width="40" height="40"')}</span><span class="grow"><b class="num">${H&&H.steps!=null?ml(H.steps):'—'}</b> pasos${H&&H.min?` · <b class="num">${H.min}</b> min de ejercicio`:''}<small>Del reloj · ${ago(S.lastSync)}</small></span><button class="lnk" data-act="hsync">Actualizar</button></div>`}
+const SC_ICLOUD='';
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function guideHTML(ob){const quick=SC_ICLOUD?`<a class="btn o w" href="${SC_ICLOUD}" target="_blank" rel="noopener" style="margin-top:14px">Agregar el atajo listo</a><p class="mut" style="margin:8px 0 0">Se abre Atajos: toca <b>Agregar atajo</b> y acepta los permisos de Salud. Después vuelve a TRACK.</p>`:'';
+ let h=`<p class="mut" style="margin-top:-4px">TRACK lee tus datos de Salud a través de un atajo de iPhone. Funciona con el Apple Watch y con relojes Xiaomi si en la app <b>Mi Fitness</b> activas compartir datos con Salud de Apple.</p>`+(isIOS?'':`<p class="mut" style="color:var(--bad)">Esto funciona solo en iPhone, con la app Atajos.</p>`)+quick+` <div class="sec">Paso a paso</div>
+ <ol class="guide"><li>Abre la app <b>Atajos</b> y toca <b>+</b>. Nómbralo exactamente <b>${SC_NAME}</b>.</li>
+ <li>Agrega <b>Buscar muestras de salud</b>: tipo <b>Energía activa</b>, fecha de inicio <b>es hoy</b>. Luego <b>Calcular estadísticas</b> → <b>Suma</b>.</li>
+ <li>Repite con <b>Pasos</b> (Suma) y con <b>Minutos de ejercicio</b> (Suma).</li>
+ <li>Agrega <b>Buscar muestras de salud</b>: tipo <b>Peso</b>, ordenar por <b>Fecha de inicio</b>, <b>Más reciente primero</b>, límite <b>1</b>.</li>
+ <li>Agrega <b>Texto</b> y escribe este link, reemplazando cada palabra en mayúsculas por la variable correspondiente:<div class="code" id="sclink">${APP_URL}?hk=1&amp;kcal=ENERGIA&amp;steps=PASOS&amp;min=MINUTOS&amp;kg=PESO</div><button class="btn l sm" data-act="copylink">Copiar link</button></li>
+ <li>Agrega <b>Abrir URL</b> con ese texto.</li></ol>
+ <div class="sec">2. Úsalo como ícono de TRACK</div>
+ <ol class="guide"><li>En el atajo toca <b>ⓘ</b> → <b>Agregar a pantalla de inicio</b>, nómbralo <b>TRACK</b> y ponle el ícono naranja.</li>
+ <li>Abre TRACK siempre desde ese ícono: cada vez leerá tu reloj y entrará con los datos actualizados.</li></ol>
+ <div class="sec">Para que las calorías no se cuenten dos veces</div>
+ <p class="mut" style="margin-top:0">El reloj ya mide todo lo que te mueves. Si sincronizas, conviene que tu nivel de actividad en Perfil sea <b>Sedentaria</b> y que no registres a mano los entrenamientos que el reloj ya grabó.</p>
+ <button class="btn o w" style="margin-top:14px" data-act="hsync">Probar el atajo ahora</button>
+ <button class="btn l w" style="margin-top:8px" data-act="hpaste">Pegar datos copiados</button>`;
+ if(ob)h=h.replace(/<button class="btn o w" style="margin-top:14px" data-act="hsync">[\s\S]*$/,'');return h}
+function shortcutGuide(){openSheet(shHead('Conectar tu reloj')+guideHTML(false))}
+
 // ---------- TEMA ----------
 function applyTheme(){const t=S.theme||'auto',r=document.documentElement;if(t==='auto'){delete r.dataset.app;r.style.removeProperty('color-scheme')}else{r.dataset.app=t;r.style.setProperty('color-scheme',t,'important')}}
 const isDark=()=>{const r=document.documentElement,t=r.dataset.app||r.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
@@ -823,7 +875,7 @@ function vHoy(){
   <div class="card water"><div class="grow"><h2 class="h2">Agua</h2><div style="margin-top:4px"><span class="wml num" id="wml">${ml(D.water*250)}</span> <span class="mut">de ${ml(wg*250)} ml</span></div><div class="mut" id="wvs">${D.water} ${D.water===1?'vaso':'vasos'} de 250 ml</div><div class="row" style="gap:8px;margin-top:14px"><button class="btn l" style="width:52px;padding:0;font-size:24px" data-w="-1" aria-label="Quitar un vaso">−</button><button class="btn o" data-w="1">+ 250 ml</button></div></div>${glassSVG(Math.min(1,D.water/wg))}</div>
   <div class="sect"><h3>Comidas</h3><span class="mut num">${ml(eat)} kcal</span></div>${meals}
   <div class="sect"><h3>Ejercicio</h3><button class="lnk" data-tab="ejercicio">Registrar</button></div>
-  <div class="card">${D.ex.length?D.ex.map((x,i)=>`<div class="it" style="cursor:default"><span class="n">${esc(x.n)}<small>${esc(x.min)} min</small></span><span class="kc">−${ml(x.kcal)}</span><button class="x" data-dele="${i}" aria-label="Quitar ${esc(x.n)}">${CLOSE}</button></div>`).join(''):`<div class="row" style="gap:14px">${badgeSmall('run')}<span class="mut">Una caminata de 30 minutos quema unas ${exKcal(4.3,30)} kcal.</span></div>`}</div>`;
+  <div class="card">${healthCard()}${D.ex.length?D.ex.map((x,i)=>`<div class="it" style="cursor:default"><span class="n">${esc(x.n)}<small>${esc(x.min)} min</small></span><span class="kc">−${ml(x.kcal)}</span>${x.src==='salud'?'<span class="tag" style="margin:0">Reloj</span>':`<button class="x" data-dele="${i}" aria-label="Quitar ${esc(x.n)}">${CLOSE}</button>`}</div>`).join(''):`<div class="row" style="gap:14px">${badgeSmall('run')}<span class="mut">Una caminata de 30 minutos quema unas ${exKcal(4.3,30)} kcal.</span></div>`}</div>`;
 }
 const badgeSmall=k=>`<svg viewBox="-30 -30 60 60" width="52" height="52" aria-hidden="true">${EXA[k]()}</svg>`;
 
@@ -944,7 +996,7 @@ function vEjercicio(){
   <div class="seg" style="margin-top:10px">${INT.map((x,i)=>`<button class="${i===exInt?'on':''}" data-int="${i}" aria-pressed="${i===exInt}">${x[0]}</button>`).join('')}</div>
   <div class="row" style="gap:6px;align-items:baseline;margin-top:16px"><span class="big num" id="exk" style="color:var(--ord)">${exKcal(e[1]*INT[exInt][1],exMin)}</span><span class="mut">kcal quemadas</span></div>
   <button class="btn o w" style="margin-top:12px" data-act="addex">Agregar ${esc(e[0].toLowerCase())} a ${fmtDate(off).toLowerCase()}</button></div>
-  ${D.ex.length?`<div class="card">${D.ex.map((x,i)=>`<div class="it" style="cursor:default"><span class="n">${esc(x.n)}<small>${esc(x.min)} min</small></span><span class="kc">−${ml(x.kcal)}</span><button class="x" data-dele="${i}" aria-label="Quitar ${esc(x.n)}">${CLOSE}</button></div>`).join('')}</div>`:''}
+  ${D.ex.length?`<div class="card">${D.ex.map((x,i)=>`<div class="it" style="cursor:default"><span class="n">${esc(x.n)}<small>${esc(x.min)} min</small></span><span class="kc">−${ml(x.kcal)}</span>${x.src==='salud'?'<span class="tag" style="margin:0">Reloj</span>':`<button class="x" data-dele="${i}" aria-label="Quitar ${esc(x.n)}">${CLOSE}</button>`}</div>`).join('')}</div>`:''}
   <div class="sect"><h3>Rutinas guiadas</h3><span class="mut">con cronómetro</span></div>
   ${ROUT.map((r,i)=>`<div class="rt" style="--rc:${r.c}" data-rout="${i}" role="button" tabindex="0">${rScene(i)}<span class="lv">${r.lv}</span><b>${r.n}</b><div class="mt">${rDur(r)} min · ${r.ex.length} ejercicios<br>≈ ${exKcal(r.met,rDur(r))} kcal</div></div>`).join('')}`;
 }
@@ -998,6 +1050,7 @@ function vPerfil(){
   <div class="glab">Comida</div><div class="grp">
    <button class="pr btnrow" data-act="avoid"><span>No me gusta o alergias<small class="mut" style="display:block;font-size:13px">${avn.length?esc(avn.join(', ')):'Nada por ahora'}</small></span>${CHEV}</button>
    <div class="pr" style="display:block;padding:14px 16px"><span style="display:block;margin-bottom:10px">Prefiero recetas</span><div class="row" style="flex-wrap:wrap;gap:8px">${PREFS.map(([k,n])=>`<button class="chip ${(P.pref||[]).includes(k)?'on':''}" data-pref="${k}" aria-pressed="${(P.pref||[]).includes(k)}">${n}</button>`).join('')}</div></div></div>
+  <div class="glab">Reloj y Salud</div><div class="grp"><button class="pr btnrow" data-act="hguide"><span>Conectar Apple Watch o Xiaomi<small class="mut" style="display:block;font-size:13px">${S.lastSync?'Última sincronización: '+ago(S.lastSync):'A través de la app Atajos del iPhone'}</small></span>${CHEV}</button>${S.lastSync?`<button class="pr btnrow" data-act="hsync"><span>Sincronizar ahora</span>${CHEV}</button>`:''}</div>
   <div class="glab">Privacidad</div><div class="grp"><div class="pr" style="flex-wrap:wrap"><span>Bloquear al abrir</span><div class="seg" style="flex:1;min-width:250px">${[['off','No'],['pin','PIN'],['bio','Face ID']].map(([k,n])=>`<button class="${(S.lock.on?(S.lock.cred?'bio':'pin'):'off')===k?'on':''}" data-lockset="${k}">${n}</button>`).join('')}</div></div><div class="pr"><span class="mut" style="font-size:13px">Pide tu PIN, o tu cara o huella, cada vez que abres TRACK o vuelves a ella después de un minuto. Si olvidas el PIN, la única salida es borrar los datos de este teléfono.</span></div>${S.lock.on?`<button class="pr btnrow" data-lockset="change"><span>Cambiar PIN</span>${CHEV}</button>`:''}</div>
   <div class="glab">Apariencia</div><div class="grp"><div class="pr"><span>Tema</span><div class="seg" style="width:240px">${[['auto','Sistema'],['light','Claro'],['dark','Oscuro']].map(([k,n])=>`<button class="${k===th?'on':''}" data-th="${k}" aria-pressed="${k===th}">${n}</button>`).join('')}</div></div></div>
   <div class="glab">Tus registros</div><div class="grp">
@@ -1018,7 +1071,7 @@ function avoidSheet(fromOb){const P=fromOb?OB.d:S.profile;const h=`${fromOb?'':s
 
 // ---------- BIENVENIDA ----------
 let OB=null;
-const OBSTEPS=['wel','name','body','size','goal','act','avoid','plan'];
+const OBSTEPS=['wel','name','body','size','goal','act','avoid','watch','plan'];
 function startOB(){OB={i:0,d:JSON.parse(JSON.stringify(fresh().profile))};renderOB()}
 function stp(k,v,st,unit){return`<div class="stp" style="margin-top:8px"><button data-obs="${k}:${-st}" aria-label="Menos">−</button><input data-obf="${k}" type="number" inputmode="decimal" value="${v}" aria-label="${unit}"><button data-obs="${k}:${st}" aria-label="Más">+</button></div><div class="mut" style="text-align:center;margin-top:4px">${unit}</div>`}
 function renderOB(){
@@ -1031,6 +1084,7 @@ function renderOB(){
   if(s==='goal'){q='¿Cuál es tu objetivo?';b=`<div class="opts">${[['bajar','Bajar de peso','Un déficit suave de 500 kcal al día'],['mantener','Mantenerme','Comer lo que gastas'],['subir','Subir masa','300 kcal extra al día']].map(([k,t,sm])=>`<button class="opt ${d.obj===k?'on':''}" data-obset="obj:${k}"><span><b>${t}</b><small>${sm}</small></span></button>`).join('')}</div>${d.obj!=='mantener'?`<div class="sec">Peso meta</div>${stp('meta',d.meta,.5,'kilos')}`:''}`}
   if(s==='act'){q='¿Qué tan activo eres?';b=`<div class="opts">${[[1.2,'Sedentario','Trabajo de escritorio, poco ejercicio'],[1.375,'Ligero','Ejercicio 1 a 3 días por semana'],[1.55,'Moderado','Ejercicio 3 a 5 días por semana'],[1.725,'Muy activo','Ejercicio intenso casi todos los días']].map(([v,t,sm])=>`<button class="opt ${+d.act===v?'on':''}" data-obset="act:${v}"><span><b>${t}</b><small>${sm}</small></span></button>`).join('')}</div>`}
   if(s==='avoid'){q='¿Algo que no comas?';b=avoidSheet(true)}
+  if(s==='watch'){q='¿Usas un reloj inteligente?';b=`<p class="mut">Si tienes Apple Watch o un reloj Xiaomi, TRACK puede traer tus calorías activas, pasos, minutos de ejercicio y peso cada vez que la abras.</p><div class="opts">${[['si','Sí, quiero conectarlo','Apple Watch o Xiaomi con iPhone'],['no','Ahora no','Puedes hacerlo después en Perfil']].map(([k,t,sm])=>`<button class="opt ${OB.watch===k?'on':''}" data-obw="${k}"><span><b>${t}</b><small>${sm}</small></span></button>`).join('')}</div>${OB.watch==='si'?`<div style="margin-top:18px">${guideHTML(true)}</div>`:''}`}
   if(s==='plan'){q=OB.imp?'Ahora, tu plan':`Tu plan${d.name?', '+esc(d.name):''}`;b=OB.imp?`<p class="mut">En el siguiente paso subes el plan de tu nutricionista y TRACK usará sus calorías y porciones. Mientras tanto, esta es una estimación con tus datos:</p>`+`<div class="plan"><div class="wide"><span>Estimación diaria</span><b class="num">${ml(C.goal)} kcal</b></div></div>`:`<p class="mut">Puedes cambiarlo cuando quieras en tu perfil.</p><div class="plan"><div class="wide"><span>Meta diaria</span><b class="num">${ml(C.goal)} kcal</b></div><div><span>Proteína</span><b class="num">${C.p} g</b></div><div><span>Carbohidratos</span><b class="num">${C.c} g</b></div><div><span>Grasa</span><b class="num">${C.f} g</b></div><div><span>Agua</span><b class="num">${num(C.water*.25)} L</b></div></div>`}
   o.innerHTML=`<div class="obw"><div class="row" style="gap:12px"><button class="x" data-ob="back" aria-label="Volver">${BACK}</button><div class="prog grow"><i style="transform:scaleX(${OB.i/n})"></i></div></div><div class="obb swap"><h1 class="obq">${q}</h1>${b}</div><div class="obf"><button class="btn o w" data-ob="next">${s==='plan'?(OB.imp?'Subir mi plan':'Comenzar'):s==='avoid'&&!(d.avoid.length||d.avoidTxt.length)?'No, nada':'Continuar'}</button></div></div>`;
   const ni=$('#obn');if(ni){ni.oninput=e=>{OB.d.name=e.target.value};setTimeout(()=>ni.focus(),250)}
@@ -1054,6 +1108,10 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('button,[data-rcard],[data-rout],input[data-ing]');if(!t)return;const d=t.dataset;
   if(d.pg){const[m,g,v]=d.pg.split('|'),o=PD.meals[m]=PD.meals[m]||{};o[g]=Math.max(0,+((o[g]||0)+ +v).toFixed(2));if(!o[g])delete o[g];buzz(4);planEditor();return}
   if(d.eq){eqSheet(d.eq);return}
+  if(d.act==='hguide'){shortcutGuide();return}
+  if(d.act==='hsync'){runShortcut();return}
+  if(d.act==='hpaste'){healthFromClipboard();return}
+  if(d.act==='copylink'){const txt=APP_URL+'?hk=1&kcal=ENERGIA&steps=PASOS&min=MINUTOS&kg=PESO';try{navigator.clipboard.writeText(txt).then(()=>toast('Link copiado'),()=>toast('Mantén presionado el link para copiarlo'))}catch(_){toast('Mantén presionado el link para copiarlo')}return}
   if(d.k){keyIn(d.k);return}
   if(d.act==='bio'){tryBio();return}
   if(d.act==='forgot'){if(d.sure){localStorage.removeItem(K);S=fresh();S.prods={};S.lock={on:false};save();unlock();applyTheme();startOB();return}d.sure=1;t.textContent='Toca otra vez: se borrarán todos tus datos';return}
@@ -1072,6 +1130,7 @@ document.addEventListener('click',e=>{
   if(d.ob){if(d.ob==='imp'){OB.imp=true;OB.i++;renderOB();return}if(d.ob==='demo'){seedDemo();$('#ob').hidden=true;go('hoy');toast('Datos de ejemplo cargados');return}
     if(d.ob==='back'){OB.i=Math.max(0,OB.i-1);renderOB();return}
     if(OBSTEPS[OB.i]==='plan'){finishOB();return}OB.i++;renderOB();return}
+  if(d.obw){OB.watch=d.obw;if(d.obw==='si'){OB.d.act=1.2}renderOB();if(d.obw==='si')setTimeout(()=>{const g=$('#ob .guide');if(g)g.scrollIntoView({behavior:'smooth',block:'start'})},80);return}
   if(d.obset){const[k,v]=d.obset.split(':');OB.d[k]=k==='act'?+v:v;if(k==='obj'&&v!=='mantener'&&OB.d.meta===OB.d.peso)OB.d.meta=OB.d.peso+(v==='bajar'?-5:3);buzz(5);renderOB();return}
   if(d.obs){const[k,v]=d.obs.split(':');OB.d[k]=+(+OB.d[k]+ +v).toFixed(1);$(`[data-obf="${k}"]`).value=OB.d[k];buzz(4);return}
   if(d.avoid){const P=$('#ob').hidden?S.profile:OB.d,a=P.avoid,i=a.indexOf(d.avoid);i<0?a.push(d.avoid):a.splice(i,1);t.classList.toggle('on',i<0);t.setAttribute('aria-pressed',i<0);if($('#ob').hidden){save();render()}else renderOB();return}
@@ -1152,7 +1211,7 @@ document.addEventListener('keydown',e=>{
 function splash(){const s=$('#splash'),rm=matchMedia('(prefers-reduced-motion:reduce)').matches;s.innerHTML=`<div class="wm" aria-label="TRACK"><span>TR</span>${carrotA('anim')}<span>CK</span></div>`;s.classList.remove('out');clearTimeout(s._t);s._t=setTimeout(()=>s.classList.add('out'),rm?900:2200)}
 $('#splash').addEventListener('click',()=>$('#splash').classList.add('out'));
 try{const l=document.createElement('link');l.rel='icon';l.href='data:image/svg+xml,'+encodeURIComponent(ICON_SVG);document.head.appendChild(l)}catch(e){}
-applyTheme();splash();render();if(!S.ob)startOB();else if(S.lock&&S.lock.on)showLock(true);
+healthFromURL();applyTheme();splash();render();if(!S.ob)startOB();else if(S.lock&&S.lock.on)showLock(true);
 
 }
 </script>

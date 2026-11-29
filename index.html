@@ -852,7 +852,7 @@ const SC_NAME='TRACK';
 const isApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 S.health=S.health||{};
 // Atajos escribe los números con el formato regional del iPhone: en español "38,298" es 38,298 kcal (coma decimal) y "8.123" son 8.123 pasos.
-const VERSION='29 nov · 16:30';
+const VERSION='29 nov · 16:45';
 // Al abrir o volver a la app, revisa si hay una versión nueva publicada y se recarga sola
 async function checkUpdate(manual){if(!manual&&(location.protocol!=='https:'||document.hidden))return;if(manual)toast('Buscando actualización…');try{const r=await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
   if(manual&&(!m||m[1]===VERSION)){toast('Ya tienes la última versión');return}
@@ -860,15 +860,17 @@ async function checkUpdate(manual){if(!manual&&(location.protocol!=='https:'||do
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>checkUpdate(),1200)});setTimeout(()=>checkUpdate(),3500);
 try{if(new URLSearchParams(location.search).has('v'))history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
 const DEC=(()=>{try{return new Intl.NumberFormat(navigator.language||'es-CL').format(1.5).includes(',')?',':'.'}catch(e){return','}})();
-const pnum=v=>{if(v==null)return NaN;let m=String(v).trim().match(/-?\d[\d.,]*/);if(!m)return NaN;let s=m[0].replace(/[.,]$/,'');
-  const hasC=s.includes(','),hasD=s.includes('.');let dec;
-  if(hasC&&hasD)dec=s.lastIndexOf(',')>s.lastIndexOf('.')?',':'.';
-  else if(hasC||hasD){const c=hasC?',':'.',n=s.split(c).length-1;dec=n>1?(c===','?'.':','):(c===DEC?c:(/^\d{1,3}$/.test(s.split(c)[1])&&s.split(c)[1].length===3?(c===','?'.':','):c))}
-  else dec='.';
-  const th=dec===','?'.':',';s=s.split(th).join('').replace(dec,'.');return parseFloat(s)};
+// Atajos manda los números sin separador de miles ("1053" pasos) y con el decimal según la región ("64,543" kcal = 64,5).
+// Por eso: un solo separador es decimal; si hay dos tipos, el último es el decimal. Solo en números enteros (pasos) un grupo de 3 dígitos se lee como miles.
+const pnum=(v,int)=>{if(v==null)return NaN;let m=String(v).trim().match(/-?\d[\d.,]*/);if(!m)return NaN;let s=m[0].replace(/[.,]$/,'');
+  const seps=s.match(/[.,]/g)||[];if(!seps.length)return parseFloat(s);
+  const last=Math.max(s.lastIndexOf(','),s.lastIndexOf('.')),frac=s.slice(last+1);
+  if(seps.length>1&&new Set(seps).size===1)return parseFloat(s.replace(/[.,]/g,''));
+  if(int&&frac.length===3)return parseFloat(s.replace(/[.,]/g,''));
+  return parseFloat(s.slice(0,last).replace(/[.,]/g,'')+'.'+frac)};
 function applyHealth(q){
   const d=q.get('d')&&/^\d{4}-\d{2}-\d{2}$/.test(q.get('d'))?q.get('d'):dkey(0);
-  const kcal=pnum(q.get('kcal')),steps=pnum(q.get('steps')),min=pnum(q.get('min')),kg=pnum(q.get('kg'));
+  const kcal=pnum(q.get('kcal')),steps=pnum(q.get('steps'),true),min=pnum(q.get('min')),kg=pnum(q.get('kg'));
   S.hkRaw={t:Date.now(),txt:['kcal','steps','min','kg'].map(k=>k+'='+(q.get(k)||'—')).join('  '),read:`${isFinite(kcal)?ml(kcal):'—'} kcal · ${isFinite(steps)?ml(steps):'—'} pasos · ${isFinite(min)?ml(min):'—'} min · ${isFinite(kg)?kgf(kg)+' kg':'sin peso'}`};save();
   // Un día real no pasa de ~5.000 kcal activas, 100.000 pasos ni 24 h de ejercicio. Si llega más, el atajo está sumando más que hoy.
   const bad=[];if(kcal>5000)bad.push(['Energía activa',ml(kcal)+' kcal']);if(steps>100000)bad.push(['Pasos',ml(steps)]);if(min>1440)bad.push(['Minutos de ejercicio',ml(min)]);

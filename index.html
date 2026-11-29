@@ -792,7 +792,7 @@ async function lockRows(){}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(S.lock.on&&hiddenAt&&Date.now()-hiddenAt>60000&&$('#lock').hidden)showLock(true)});
 
 // ---------- SALUD / RELOJ (vía Atajos de iPhone) ----------
-const APP_URL='https://thimezx.github.io/t-9xq4m7v2k8wz3p/';
+const APP_URL=/\.github\.io$/.test(location.hostname)?location.origin+location.pathname.replace(/index\.html$/,''):'https://thimezx.github.io/Track/';
 const SC_NAME='TRACK';
 S.health=S.health||{};
 const pnum=v=>{if(v==null)return NaN;let s=String(v).trim().match(/-?[\d.,]+/);if(!s)return NaN;s=s[0];if(/[.,]\d{3}(?:[.,]|$)/.test(s)&&!/[.,]\d{1,2}$/.test(s))s=s.replace(/[.,]/g,'');else s=s.replace(/\.(?=\d{3}(?:\D|$))/g,'').replace(',','.');return parseFloat(s)};

@@ -821,12 +821,20 @@ const ago=t=>{if(!t)return'nunca';const m=R((Date.now()-t)/60000);return m<1?'re
 function healthCard(){const H=S.health[dkey(off)];if(!H&&!S.lastSync)return'';return`<div class="hbar"><span>${badgeSmall('walk').replace('width="52" height="52"','width="40" height="40"')}</span><span class="grow"><b class="num">${H&&H.steps!=null?ml(H.steps):'—'}</b> pasos${H&&H.min?` · <b class="num">${H.min}</b> min de ejercicio`:''}<small>Del reloj · ${ago(S.lastSync)}</small></span><button class="lnk" data-act="hsync">Actualizar</button></div>`}
 const SC_ICLOUD='https://www.icloud.com/shortcuts/0a0f72952c9b4aaa970d981abeefdc27';
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-function guideHTML(ob){
- let h=`<p class="mut" style="margin-top:-4px">TRACK lee tus datos de Salud con un atajo de iPhone: calorías activas, pasos, minutos de ejercicio y peso. Funciona con el Apple Watch y con relojes Xiaomi si en la app <b>Mi Fitness</b> activas compartir datos con Salud de Apple.</p>`
-  +(isIOS?'':`<p class="mut" style="color:var(--bad)">Esto funciona solo en iPhone, con la app Atajos.</p>`)
-  +`<div class="sec">1. Agrega el atajo</div><a class="btn o w" href="${SC_ICLOUD}" target="_blank" rel="noopener">Agregar a Atajos</a>
+const BRANDS=[['apple','Apple Watch'],['xiaomi','Xiaomi'],['otro','Otra marca']];
+const brandPick=(cur,attr)=>`<div class="opts" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px">${BRANDS.map(([k,n])=>`<button class="opt ${cur===k?'on':''}" ${attr}="${k}" style="justify-content:center;text-align:center;padding:12px 6px;min-height:56px"><b style="font-size:15px">${n}</b></button>`).join('')}</div>`;
+function brandIntro(b){
+ if(b==='xiaomi')return`<div class="sec">1. Conecta Mi Fitness con Salud</div><p class="mut" style="margin-top:0">Tu reloj Xiaomi guarda sus datos en la app <b>Mi Fitness</b> (en Mi Band más antiguas, <b>Zepp Life</b>). Hay que dejar que los comparta con Salud de Apple:</p>
+  <ol class="guide"><li>Abre <b>Mi Fitness</b> y entra a <b>Perfil</b> (abajo a la derecha).</li><li>Busca <b>Apple Salud</b>; suele estar en "Agregar cuentas" o "Apps de terceros". En Zepp Life: Perfil → <b>Agregar cuentas</b> → <b>Apple Salud</b>.</li><li>Toca <b>Activar todo</b> o enciende cada dato (pasos, energía activa, entrenamientos y peso) y luego <b>Permitir</b>.</li><li>Abre Mi Fitness de vez en cuando: los datos del reloj pasan a Salud cuando la app se sincroniza.</li></ol>
+  <p class="mut">Los nombres pueden cambiar un poco según la versión de la app.</p><div class="sec">2. Agrega el atajo de TRACK</div>`;
+ if(b==='otro')return`<div class="sec">1. Conecta tu reloj con Salud</div><p class="mut" style="margin-top:0">TRACK funciona con cualquier reloj cuya app pueda compartir datos con <b>Salud de Apple</b>. Por ejemplo Garmin Connect, Huawei Salud, Zepp (Amazfit), Polar o Suunto. Busca en la configuración de la app de tu reloj la opción <b>Apple Salud</b> y actívala con todos los datos.</p><p class="mut">Si la app de tu reloj no tiene esa opción, por ahora no se puede conectar.</p><div class="sec">2. Agrega el atajo de TRACK</div>`;
+ return`<div class="sec">1. Agrega el atajo</div>`}
+function guideHTML(ob,brand){brand=brand||'apple';
+ if(!isIOS)return`<p class="mut">La sincronización con relojes funciona solo en <b>iPhone</b>, porque usa la app Atajos de Apple. En Android todavía no es posible; puedes registrar tus ejercicios a mano en la pestaña Ejercicio.</p>`;
+ let h=`<p class="mut" style="margin-top:-4px">TRACK lee de Salud tus calorías activas, pasos, minutos de ejercicio y peso con un atajo de iPhone.</p>`+(ob?'':`<div class="sec" style="margin-top:14px">¿Qué reloj tienes?</div>${brandPick(brand,'data-gbrand')}`)
+  +brandIntro(brand)+`<a class="btn o w" href="${SC_ICLOUD}" target="_blank" rel="noopener">Agregar a Atajos</a>
   <p class="mut" style="margin:10px 0 0">Se abre Atajos: toca <b>Agregar atajo</b>. La primera vez que corra te pedirá permiso para leer Salud; toca <b>Permitir</b> en todo.</p>
-  <div class="sec">2. Úsalo como ícono de TRACK</div>
+  <div class="sec">${brand==='apple'?'2':'3'}. Úsalo como ícono de TRACK</div>
   <a class="btn l w" href="${APP_URL}track-icono.png" target="_blank" rel="noopener">Abrir el ícono de TRACK</a>
   <ol class="guide" style="margin-top:12px"><li>Mantén presionado el ícono → <b>Guardar en Fotos</b>.</li><li>En Atajos abre el atajo <b>TRACK</b> → toca <b>⌄</b> junto al nombre → <b>Agregar a pantalla de inicio</b>.</li><li>Toca el ícono → <b>Elegir foto</b> → el de TRACK. Nómbralo <b>TRACK</b> y toca <b>Agregar</b>.</li><li>Entra siempre desde ese ícono: cada vez leerá tu reloj y abrirá TRACK con todo actualizado.</li></ol>
   <details class="man"><summary>Prefiero armar el atajo yo</summary><div class="sec">Paso a paso</div>
@@ -842,7 +850,7 @@ function guideHTML(ob){
  <button class="btn o w" style="margin-top:14px" data-act="hsync">Probar el atajo ahora</button>
  <button class="btn l w" style="margin-top:8px" data-act="hpaste">Pegar datos copiados</button>`;
  if(ob)h=h.replace(/<button class="btn o w" style="margin-top:14px" data-act="hsync">[\s\S]*$/,'');return h}
-function shortcutGuide(){openSheet(shHead('Conectar tu reloj')+guideHTML(false))}
+let GB='apple';function shortcutGuide(b){if(b)GB=b;else GB=S.watchBrand||'apple';const h=shHead('Conectar tu reloj')+guideHTML(false,GB);$('#sheet').classList.contains('on')&&$('[data-gbrand]')?(()=>{const p=$('#panel'),t=p.scrollTop;p.innerHTML=h;p.scrollTop=t})():openSheet(h)}
 
 // ---------- TEMA ----------
 function applyTheme(){const t=S.theme||'auto',r=document.documentElement;if(t==='auto'){delete r.dataset.app;r.style.removeProperty('color-scheme')}else{r.dataset.app=t;r.style.setProperty('color-scheme',t,'important')}}
@@ -1089,7 +1097,7 @@ function renderOB(){
   if(s==='goal'){q='¿Cuál es tu objetivo?';b=`<div class="opts">${[['bajar','Bajar de peso','Un déficit suave de 500 kcal al día'],['mantener','Mantenerme','Comer lo que gastas'],['subir','Subir masa','300 kcal extra al día']].map(([k,t,sm])=>`<button class="opt ${d.obj===k?'on':''}" data-obset="obj:${k}"><span><b>${t}</b><small>${sm}</small></span></button>`).join('')}</div>${d.obj!=='mantener'?`<div class="sec">Peso meta</div>${stp('meta',d.meta,.5,'kilos')}`:''}`}
   if(s==='act'){q='¿Qué tan activo eres?';b=`<div class="opts">${[[1.2,'Sedentario','Trabajo de escritorio, poco ejercicio'],[1.375,'Ligero','Ejercicio 1 a 3 días por semana'],[1.55,'Moderado','Ejercicio 3 a 5 días por semana'],[1.725,'Muy activo','Ejercicio intenso casi todos los días']].map(([v,t,sm])=>`<button class="opt ${+d.act===v?'on':''}" data-obset="act:${v}"><span><b>${t}</b><small>${sm}</small></span></button>`).join('')}</div>`}
   if(s==='avoid'){q='¿Algo que no comas?';b=avoidSheet(true)}
-  if(s==='watch'){q='¿Usas un reloj inteligente?';b=`<p class="mut">Si tienes Apple Watch o un reloj Xiaomi, TRACK puede traer tus calorías activas, pasos, minutos de ejercicio y peso cada vez que la abras.</p><div class="opts">${[['si','Sí, quiero conectarlo','Apple Watch o Xiaomi con iPhone'],['no','Ahora no','Puedes hacerlo después en Perfil']].map(([k,t,sm])=>`<button class="opt ${OB.watch===k?'on':''}" data-obw="${k}"><span><b>${t}</b><small>${sm}</small></span></button>`).join('')}</div>${OB.watch==='si'?`<div style="margin-top:18px">${guideHTML(true)}</div>`:''}`}
+  if(s==='watch'){q='¿Usas un reloj inteligente?';b=`<p class="mut">Si tienes Apple Watch o un reloj Xiaomi, TRACK puede traer tus calorías activas, pasos, minutos de ejercicio y peso cada vez que la abras.</p><div class="opts">${[['si','Sí, quiero conectarlo','Apple Watch o Xiaomi con iPhone'],['no','Ahora no','Puedes hacerlo después en Perfil']].map(([k,t,sm])=>`<button class="opt ${OB.watch===k?'on':''}" data-obw="${k}"><span><b>${t}</b><small>${sm}</small></span></button>`).join('')}</div>${OB.watch==='si'?`<div class="sec">¿Qué reloj tienes?</div>${brandPick(OB.brand,'data-obb')}${OB.brand?`<div style="margin-top:18px">${guideHTML(true,OB.brand)}</div>`:''}`:''}`}
   if(s==='plan'){q=OB.imp?'Ahora, tu plan':`Tu plan${d.name?', '+esc(d.name):''}`;b=OB.imp?`<p class="mut">En el siguiente paso subes el plan de tu nutricionista y TRACK usará sus calorías y porciones. Mientras tanto, esta es una estimación con tus datos:</p>`+`<div class="plan"><div class="wide"><span>Estimación diaria</span><b class="num">${ml(C.goal)} kcal</b></div></div>`:`<p class="mut">Puedes cambiarlo cuando quieras en tu perfil.</p><div class="plan"><div class="wide"><span>Meta diaria</span><b class="num">${ml(C.goal)} kcal</b></div><div><span>Proteína</span><b class="num">${C.p} g</b></div><div><span>Carbohidratos</span><b class="num">${C.c} g</b></div><div><span>Grasa</span><b class="num">${C.f} g</b></div><div><span>Agua</span><b class="num">${num(C.water*.25)} L</b></div></div>`}
   o.innerHTML=`<div class="obw"><div class="row" style="gap:12px"><button class="x" data-ob="back" aria-label="Volver">${BACK}</button><div class="prog grow"><i style="transform:scaleX(${OB.i/n})"></i></div></div><div class="obb swap"><h1 class="obq">${q}</h1>${b}</div><div class="obf"><button class="btn o w" data-ob="next">${s==='plan'?(OB.imp?'Subir mi plan':'Comenzar'):s==='avoid'&&!(d.avoid.length||d.avoidTxt.length)?'No, nada':'Continuar'}</button></div></div>`;
   const ni=$('#obn');if(ni){ni.oninput=e=>{OB.d.name=e.target.value};setTimeout(()=>ni.focus(),250)}
@@ -1135,7 +1143,9 @@ document.addEventListener('click',e=>{
   if(d.ob){if(d.ob==='imp'){OB.imp=true;OB.i++;renderOB();return}if(d.ob==='demo'){seedDemo();$('#ob').hidden=true;go('hoy');toast('Datos de ejemplo cargados');return}
     if(d.ob==='back'){OB.i=Math.max(0,OB.i-1);renderOB();return}
     if(OBSTEPS[OB.i]==='plan'){finishOB();return}OB.i++;renderOB();return}
-  if(d.obw){OB.watch=d.obw;if(d.obw==='si'){OB.d.act=1.2}renderOB();if(d.obw==='si')setTimeout(()=>{const g=$('#ob .guide');if(g)g.scrollIntoView({behavior:'smooth',block:'start'})},80);return}
+  if(d.obw){OB.watch=d.obw;if(d.obw==='si'){OB.d.act=1.2}renderOB();return}
+  if(d.obb){OB.brand=d.obb;S.watchBrand=d.obb;renderOB();setTimeout(()=>{const g=$('#ob [data-obb].on');if(g)g.scrollIntoView({behavior:'smooth',block:'start'})},80);return}
+  if(d.gbrand){S.watchBrand=d.gbrand;save();shortcutGuide(d.gbrand);return}
   if(d.obset){const[k,v]=d.obset.split(':');OB.d[k]=k==='act'?+v:v;if(k==='obj'&&v!=='mantener'&&OB.d.meta===OB.d.peso)OB.d.meta=OB.d.peso+(v==='bajar'?-5:3);buzz(5);renderOB();return}
   if(d.obs){const[k,v]=d.obs.split(':');OB.d[k]=+(+OB.d[k]+ +v).toFixed(1);$(`[data-obf="${k}"]`).value=OB.d[k];buzz(4);return}
   if(d.avoid){const P=$('#ob').hidden?S.profile:OB.d,a=P.avoid,i=a.indexOf(d.avoid);i<0?a.push(d.avoid):a.splice(i,1);t.classList.toggle('on',i<0);t.setAttribute('aria-pressed',i<0);if($('#ob').hidden){save();render()}else renderOB();return}

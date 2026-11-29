@@ -267,7 +267,7 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 
 .ob[hidden]{display:none}
 .hbar{display:flex;align-items:center;gap:12px;background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:10px 12px;margin-bottom:10px;font-size:15px}.hbar small{display:block;color:var(--mut);font-size:12px}
-.guide{padding-left:22px;margin:0}.guide li{margin:0 0 12px;line-height:1.5;font-size:15px}
+.guide{padding-left:22px;margin:0}.man{margin-top:18px}.man summary{cursor:pointer;color:var(--ord);font-weight:700;min-height:44px;display:flex;align-items:center}.guide li{margin:0 0 12px;line-height:1.5;font-size:15px}
 .code{font:600 13px/1.5 ui-monospace,Menlo,monospace;background:var(--li);border-radius:12px;padding:10px 12px;margin:8px 0;word-break:break-all;-webkit-user-select:all;user-select:all}
 
 /* bloqueo */
@@ -819,20 +819,25 @@ async function healthFromClipboard(){try{const t=await navigator.clipboard.readT
 const runShortcut=()=>{location.href='shortcuts://run-shortcut?name='+encodeURIComponent(SC_NAME)};
 const ago=t=>{if(!t)return'nunca';const m=R((Date.now()-t)/60000);return m<1?'recién':m<60?`hace ${m} min`:m<1440?`hace ${R(m/60)} h`:dAt(0)&&new Date(t).toLocaleDateString('es-CL',{day:'numeric',month:'short'})};
 function healthCard(){const H=S.health[dkey(off)];if(!H&&!S.lastSync)return'';return`<div class="hbar"><span>${badgeSmall('walk').replace('width="52" height="52"','width="40" height="40"')}</span><span class="grow"><b class="num">${H&&H.steps!=null?ml(H.steps):'—'}</b> pasos${H&&H.min?` · <b class="num">${H.min}</b> min de ejercicio`:''}<small>Del reloj · ${ago(S.lastSync)}</small></span><button class="lnk" data-act="hsync">Actualizar</button></div>`}
-const SC_ICLOUD='';
+const SC_ICLOUD='https://www.icloud.com/shortcuts/0a0f72952c9b4aaa970d981abeefdc27';
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-function guideHTML(ob){const quick=SC_ICLOUD?`<a class="btn o w" href="${SC_ICLOUD}" target="_blank" rel="noopener" style="margin-top:14px">Agregar el atajo listo</a><p class="mut" style="margin:8px 0 0">Se abre Atajos: toca <b>Agregar atajo</b> y acepta los permisos de Salud. Después vuelve a TRACK.</p>`:'';
- let h=`<p class="mut" style="margin-top:-4px">TRACK lee tus datos de Salud a través de un atajo de iPhone. Funciona con el Apple Watch y con relojes Xiaomi si en la app <b>Mi Fitness</b> activas compartir datos con Salud de Apple.</p>`+(isIOS?'':`<p class="mut" style="color:var(--bad)">Esto funciona solo en iPhone, con la app Atajos.</p>`)+quick+` <div class="sec">Paso a paso</div>
+function guideHTML(ob){
+ let h=`<p class="mut" style="margin-top:-4px">TRACK lee tus datos de Salud con un atajo de iPhone: calorías activas, pasos, minutos de ejercicio y peso. Funciona con el Apple Watch y con relojes Xiaomi si en la app <b>Mi Fitness</b> activas compartir datos con Salud de Apple.</p>`
+  +(isIOS?'':`<p class="mut" style="color:var(--bad)">Esto funciona solo en iPhone, con la app Atajos.</p>`)
+  +`<div class="sec">1. Agrega el atajo</div><a class="btn o w" href="${SC_ICLOUD}" target="_blank" rel="noopener">Agregar a Atajos</a>
+  <p class="mut" style="margin:10px 0 0">Se abre Atajos: toca <b>Agregar atajo</b>. La primera vez que corra te pedirá permiso para leer Salud; toca <b>Permitir</b> en todo.</p>
+  <div class="sec">2. Úsalo como ícono de TRACK</div>
+  <a class="btn l w" href="${APP_URL}track-icono.png" target="_blank" rel="noopener">Abrir el ícono de TRACK</a>
+  <ol class="guide" style="margin-top:12px"><li>Mantén presionado el ícono → <b>Guardar en Fotos</b>.</li><li>En Atajos abre el atajo <b>TRACK</b> → toca <b>⌄</b> junto al nombre → <b>Agregar a pantalla de inicio</b>.</li><li>Toca el ícono → <b>Elegir foto</b> → el de TRACK. Nómbralo <b>TRACK</b> y toca <b>Agregar</b>.</li><li>Entra siempre desde ese ícono: cada vez leerá tu reloj y abrirá TRACK con todo actualizado.</li></ol>
+  <details class="man"><summary>Prefiero armar el atajo yo</summary><div class="sec">Paso a paso</div>
  <ol class="guide"><li>Abre la app <b>Atajos</b> y toca <b>+</b>. Nómbralo exactamente <b>${SC_NAME}</b>.</li>
  <li>Agrega <b>Buscar muestras de salud</b>: tipo <b>Energía activa</b>, fecha de inicio <b>es hoy</b>. Luego <b>Calcular estadísticas</b> → <b>Suma</b>.</li>
  <li>Repite con <b>Pasos</b> (Suma) y con <b>Minutos de ejercicio</b> (Suma).</li>
  <li>Agrega <b>Buscar muestras de salud</b>: tipo <b>Peso</b>, ordenar por <b>Fecha de inicio</b>, <b>Más reciente primero</b>, límite <b>1</b>.</li>
  <li>Agrega <b>Texto</b> y escribe este link, reemplazando cada palabra en mayúsculas por la variable correspondiente:<div class="code" id="sclink">${APP_URL}?hk=1&amp;kcal=ENERGIA&amp;steps=PASOS&amp;min=MINUTOS&amp;kg=PESO</div><button class="btn l sm" data-act="copylink">Copiar link</button></li>
  <li>Agrega <b>Abrir URL</b> con ese texto.</li></ol>
- <div class="sec">2. Úsalo como ícono de TRACK</div>
- <ol class="guide"><li>En el atajo toca <b>ⓘ</b> → <b>Agregar a pantalla de inicio</b>, nómbralo <b>TRACK</b> y ponle el ícono naranja.</li>
- <li>Abre TRACK siempre desde ese ícono: cada vez leerá tu reloj y entrará con los datos actualizados.</li></ol>
- <div class="sec">Para que las calorías no se cuenten dos veces</div>
+ </details>
+  <div class="sec">Para que las calorías no se cuenten dos veces</div>
  <p class="mut" style="margin-top:0">El reloj ya mide todo lo que te mueves. Si sincronizas, conviene que tu nivel de actividad en Perfil sea <b>Sedentaria</b> y que no registres a mano los entrenamientos que el reloj ya grabó.</p>
  <button class="btn o w" style="margin-top:14px" data-act="hsync">Probar el atajo ahora</button>
  <button class="btn l w" style="margin-top:8px" data-act="hpaste">Pegar datos copiados</button>`;

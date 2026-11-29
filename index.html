@@ -782,13 +782,34 @@ async function gotCode(raw){
     const offGet=async c=>{const r=await fetch(`https://world.openfoodfacts.org/api/v2/product/${c}.json?fields=product_name,product_name_es,generic_name_es,brands,nutriments,serving_quantity,serving_size,quantity,categories_tags`,{signal:ctl.signal});return r.json()};
     let j=await offGet(code);if(j.status!==1&&code.length===12)j=await offGet('0'+code);clearTimeout(to);
     if(j.status!==1||!j.product){prodForm(code,{});return}
-    const p=j.product,nu=p.nutriments||{},kc=nu['energy-kcal_100g']!=null?+nu['energy-kcal_100g']:nu.energy_100g!=null?+nu.energy_100g/4.184:null;
-    const P={n:cleanName(p.product_name_es||p.product_name||p.generic_name_es||'Producto '+code),b:(p.brands||'').split(',')[0].trim(),k:kc,p:+nu.proteins_100g||0,c:+nu.carbohydrates_100g||0,f:+nu.fat_100g||0,sg:+p.serving_quantity||0,sl:p.serving_size||'',q:p.quantity||'',src:'off'};P.u=offUnit(p);
+    const P=offToProd(j.product,code);
     if(P.k==null||isNaN(P.k)){prodForm(code,P,'Encontramos el producto, pero sin su información nutricional.');return}
     P.k=R(P.k);S.prods[code]=P;save();openProd(code);
   }catch(e){prodForm(code,{},'No pudimos buscarlo (¿sin internet?). Puedes ingresarlo con la tabla del envase.')}
 }
 const cleanName=t=>{t=String(t||'').normalize('NFC').replace(/[\u00AD\u200B-\u200D\u2060\uFEFF]/g,'').replace(/\s+/g,' ').trim();return t?t.charAt(0).toUpperCase()+t.slice(1):t};
+function offToProd(p,code){const nu=p.nutriments||{},kc=nu['energy-kcal_100g']!=null?+nu['energy-kcal_100g']:nu.energy_100g!=null?+nu.energy_100g/4.184:null;
+  const br=Array.isArray(p.brands)?p.brands[0]:String(p.brands||'').split(',')[0];
+  const P={n:cleanName(p.product_name_es||p.product_name||p.generic_name_es||'Producto '+code),b:(br||'').trim(),k:kc,p:+nu.proteins_100g||0,c:+nu.carbohydrates_100g||0,f:+nu.fat_100g||0,sg:+p.serving_quantity||0,sl:p.serving_size||'',q:p.quantity||'',src:'off'};P.u=offUnit(p);return P}
+// Búsqueda por nombre en Open Food Facts (la misma base que el escáner)
+const OFFC={};let offT=0,offSeq=0;
+const OFF_FIELDS='code,product_name,product_name_es,generic_name_es,brands,nutriments,serving_quantity,serving_size,quantity,categories_tags,countries_tags';
+async function offFetch(q){const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),10000);
+  try{let list=null;
+    try{const r=await fetch(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=24&langs=es&fields=${OFF_FIELDS}`,{signal:ctl.signal});if(r.ok){const j=await r.json();list=j.hits||j.products||null}}catch(e){if(e.name==='AbortError')throw e}
+    if(!list){const r=await fetch(`https://world.openfoodfacts.org/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1&page_size=24&fields=${OFF_FIELDS}`,{signal:ctl.signal});const j=await r.json();list=j.products||[]}
+    return list.map(p=>({p,P:offToProd(p,p.code)})).filter(x=>x.p.code&&x.P.k!=null&&isFinite(x.P.k)&&x.P.n&&!/^Producto \d/.test(x.P.n))
+      .sort((a,b)=>((b.p.countries_tags||[]).includes('en:chile')?1:0)-((a.p.countries_tags||[]).includes('en:chile')?1:0)).slice(0,20)}
+  finally{clearTimeout(to)}}
+function offSearch(q){clearTimeout(offT);const box=$('#ofl');if(!box)return;const k=norm(q.trim());
+  if(k.length<3){box.innerHTML='';return}
+  if(OFFC[k]){offRender(k);return}
+  box.innerHTML=`<div class="glab" style="margin:18px 4px 6px">En la base de datos</div><p class="mut" style="padding:4px">Buscando “${esc(q.trim())}”…</p>`;
+  const my=++offSeq;offT=setTimeout(async()=>{try{OFFC[k]=await offFetch(q.trim())}catch(e){if(my===offSeq&&$('#ofl'))$('#ofl').innerHTML=`<div class="glab" style="margin:18px 4px 6px">En la base de datos</div><p class="mut" style="padding:4px">No pude buscar ahora (¿sin internet?). Prueba en un rato o escanea el código.</p>`;return}
+    if(my===offSeq)offRender(k)},650)}
+function offRender(k){const box=$('#ofl');if(!box)return;const L=OFFC[k]||[];
+  box.innerHTML=`<div class="glab" style="margin:18px 4px 6px">En la base de datos</div>`+(L.length?L.map((x,i)=>`<button class="frow" data-offi="${i}" data-offk="${esc(k)}"><span class="n">${esc(x.P.n)}<small>${esc([x.P.b,x.P.q].filter(Boolean).join(' · '))||'Open Food Facts'} · por 100 ${x.P.u||'g'}</small></span><span class="kc">${R(x.P.k)}</span>${CHEV}</button>`).join(''):`<p class="mut" style="padding:4px">Nada con ese nombre. Prueba con otras palabras o escanea el código.</p>`)}
+function offPick(k,i){const x=(OFFC[k]||[])[i];if(!x)return;const P=x.P;P.k=R(P.k);S.prods[x.p.code]=P;save();openProd(x.p.code)}
 function offUnit(p){const t=[p.serving_size,p.quantity].filter(Boolean).join(' ');if(/\d\s*(ml|cl|cc|l|lt|litros?)\b/i.test(t))return'ml';if(/\d\s*(g|gr|kg)\b/i.test(t))return'g';const c=(p.categories_tags||[]).join(' ');return/en:(beverages|milks|waters|juices|sodas|plant-based-milks|drinkable-yogurts)\b/.test(c)?'ml':'g'}
 function openProd(code){const P=S.prods[code];foodDetail({bc:code,g:P.sg||100,meal:FS.meal||mealNow()});toast(P.b?`${P.n} · ${P.b}`:P.n)}
 function prodForm(code,P,msg){
@@ -852,7 +873,7 @@ const SC_NAME='TRACK';
 const isApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 S.health=S.health||{};
 // Atajos escribe los números con el formato regional del iPhone: en español "38,298" es 38,298 kcal (coma decimal) y "8.123" son 8.123 pasos.
-const VERSION='29 nov · 16:45';
+const VERSION='29 nov · 17:15';
 // Al abrir o volver a la app, revisa si hay una versión nueva publicada y se recarga sola
 async function checkUpdate(manual){if(!manual&&(location.protocol!=='https:'||document.hidden))return;if(manual)toast('Buscando actualización…');try{const r=await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
   if(manual&&(!m||m[1]===VERSION)){toast('Ya tienes la última versión');return}
@@ -1039,7 +1060,7 @@ const lastW=()=>{const w=[...S.weights].sort((a,b)=>a.d<b.d?-1:1);return w.lengt
 let FS={meal:'Desayuno',q:'',tab:'rec'};
 function foodSheet(meal,keep){FS={meal,q:keep?FS.q:'',tab:S.recent.length?'rec':'all'};(keep?swapSheet:openSheet)(shHead('Agregar alimento')+`<div class="seg ms" role="group" aria-label="Comida">${mealsFor(day()).map(m=>`<button class="${m===meal?'on':''}" data-fsm="${m}">${m}</button>`).join('')}</div>
   <div class="row" style="margin-top:14px;gap:8px"><div class="search grow">${SEARCH}<input id="fq" type="search" placeholder="Busca: palta, marraqueta…" aria-label="Buscar alimento" autocomplete="off" value="${esc(FS.q)}"></div><button class="scanb" data-act="scan" aria-label="Escanear código de barras">${BARS}</button></div>
-  <div class="chips" id="ftabs" style="padding:12px 0 4px"></div><div id="fl"></div>
+  <div class="chips" id="ftabs" style="padding:12px 0 4px"></div><div id="fl"></div><div id="ofl"></div>
   <button class="it" data-act="custom" style="margin-top:6px"><span class="addb" aria-hidden="true">${PLUS}</span><span class="n"><b>Crear alimento</b><small>Con sus calorías y macros</small></span>${CHEV}</button>`);
   $('#fq').oninput=e=>{FS.q=e.target.value;foodList()};foodList()}
 function foodList(){
@@ -1053,7 +1074,7 @@ function foodList(){
   if(q){const f=FOODS.map((F,i)=>[norm(F[0]),i]).filter(([n])=>n.includes(q)).sort((a,b)=>a[0].indexOf(q)-b[0].indexOf(q)).map(x=>fRow(x[1]));const r=RECIPES.map((x,i)=>[norm(x.n),i]).filter(([n])=>n.includes(q)).map(x=>rRow(x[1]));const pr=PC.filter(c=>norm(S.prods[c].n+' '+(S.prods[c].b||'')).includes(q)||c===q).map(prodRow);rows=pr.concat(f,r)}
   else if(FS.tab==='rec')rows=S.recent.map(fRow);else if(FS.tab==='fav')rows=S.ffav.map(fRow);else if(FS.tab==='scn')rows=PC.reverse().map(prodRow);else if(FS.tab==='rcp')rows=RECIPES.map((x,i)=>rRow(i));else rows=FOODS.map((F,i)=>[F[0],i]).sort((a,b)=>a[0].localeCompare(b[0],'es')).map(x=>fRow(x[1]));
   rows=rows.filter(Boolean);
-  $('#fl').innerHTML=rows.length?rows.join(''):`<p class="empty" style="padding:16px 4px">No encontramos “${esc(FS.q)}”. Créalo con el botón de abajo.</p>`;
+  $('#fl').innerHTML=rows.length?rows.join(''):(q.length>=3?'':`<p class="empty" style="padding:16px 4px">No encontramos “${esc(FS.q)}”. Créalo con el botón de abajo.</p>`);offSearch(FS.q);
 }
 // detalle / edición
 let FD=null;
@@ -1277,6 +1298,7 @@ document.addEventListener('click',e=>{
   if(d.bc){const P=S.prods[d.bc];foodDetail({bc:d.bc,g:P.sg||100,meal:FS.meal||mealNow()});return}
   if(d.act==='scan'){if(!FS.meal)FS.meal=mealNow();scanSheet();return}
   if(d.act==='bcgo'){const v=($('#bcin').value||'').replace(/\D/g,'');if(v.length<6){setSt('Escribe el número completo que aparece bajo las barras.');return}scanBusy=false;gotCode(v);return}
+  if(d.offi!=null&&d.offk!=null){offPick(d.offk,+d.offi);return}
   if(d.pedit){prodForm(d.pedit,S.prods[d.pedit]);return}
   if(d.pu){$$('#pu [data-pu]').forEach(b=>{const on=b===t;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$$('.pu').forEach(x=>x.textContent=d.pu);buzz(4);return}
   if(d.act==='psave'){const c=d.code,n=$('#pn').value.trim(),k=+$('#pk').value;if(!n){$('#perr').textContent='Escribe el nombre del producto.';return}if(!($('#pk').value!==''&&k>=0)){$('#perr').textContent='Escribe las calorías por 100 '+(($('#pu .on')||{}).dataset?.pu||'g')+'.';return}S.prods[c]={n,u:(($('#pu .on')||{}).dataset?.pu||'g'),b:$('#pb').value.trim(),k:R(k),p:+$('#pp').value||0,c:+$('#pc').value||0,f:+$('#pf').value||0,sg:+$('#ps').value||0,sl:'',src:'manual'};save();openProd(c);return}

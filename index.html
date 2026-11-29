@@ -875,7 +875,11 @@ function healthFromURL(){let q;try{q=new URLSearchParams(location.search)}catch(
 async function healthFromClipboard(){try{const t=await navigator.clipboard.readText();const i=t.indexOf('hk=');if(i<0)throw 0;const got=applyHealth(new URLSearchParams(t.slice(t.indexOf('?')>=0?t.indexOf('?')+1:i)));try{localStorage.removeItem('track-hkwait')}catch(_){}if($('#sheet').classList.contains('on')&&$('[data-hkp]'))closeSheet();render();if(!got)return;toast(got.length?'Salud sincronizada: '+got.join(' · '):'Sin datos nuevos')}catch(e){toast('No encontré datos de Salud copiados')}}
 const runShortcut=()=>{try{localStorage.setItem('track-hkwait',Date.now())}catch(_){}location.href='shortcuts://run-shortcut?name='+encodeURIComponent(SC_NAME)};
 function hkPending(){let t=0;try{t=+localStorage.getItem('track-hkwait')||0}catch(_){}return t&&Date.now()-t<6*60000}
-function hkPrompt(){if(!S.ob||!hkPending()||!$('#lock').hidden)return;if($('#sheet').classList.contains('on')&&$('[data-hkp]'))return;
+const HK_EVERY=5*3600e3;
+function hkAsk(){if(!S.ob||!isIOS||!S.watchBrand||hkPending()||!$('#lock').hidden||!$('#ob').hidden)return;if($('#sheet').classList.contains('on'))return;
+  const last=Math.max(S.lastSync||0,S.hkSnooze||0);if(Date.now()-last<HK_EVERY)return;
+  openSheet(shHead('Datos del reloj')+`<div data-hka style="text-align:center;padding:4px 0 6px">${badgeSmall('walk')}<p style="font-size:1.06rem;margin:14px 0 6px"><b>¿Actualizamos tus datos del reloj?</b></p><p class="mut" style="margin:0 0 18px">${S.lastSync?'La última vez fue '+ago(S.lastSync)+'.':'Todavía no has sincronizado.'} Se abre Atajos, lee Salud y vuelves con <b>◀ TRACK</b>.</p><button class="btn o w" data-act="hsync">Actualizar ahora</button><button class="btn t w" style="margin-top:6px" data-act="hksnooze">Ahora no</button></div>`)}
+function hkPrompt(){if(!hkPending()){hkAsk();return}if(!S.ob||!$('#lock').hidden)return;if($('#sheet').classList.contains('on')&&$('[data-hkp]'))return;
   openSheet(shHead('Datos del reloj')+`<div data-hkp style="text-align:center;padding:4px 0 6px">${badgeSmall('walk')}<p style="font-size:1rem;margin:14px 0 6px"><b>Tus datos de Salud están listos.</b></p><p class="mut" style="margin:0 0 18px">Toca el botón y luego <b>Pegar</b> en el globo que aparece.</p><button class="btn o w" data-act="hpaste">Cargar datos del reloj</button><button class="btn t w" style="margin-top:6px" data-act="hkcancel">Ahora no</button></div>`)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(hkPrompt,350)});
 window.addEventListener('pageshow',()=>setTimeout(hkPrompt,900));
@@ -1183,7 +1187,7 @@ function renderOB(){
   const ni=$('#obn');if(ni){ni.oninput=e=>{OB.d.name=e.target.value;obSync()};setTimeout(()=>ni.focus(),250)}
   $$('#ob [data-obf]').forEach(i=>i.oninput=e=>{const k=e.target.dataset.obf,v=e.target.value.replace(',','.');OB.d[k]=v===''?'':+v;obSync()});obSync()
 }
-function finishOB(){try{localStorage.removeItem('track-ob')}catch(_){}S.profile=OB.d;['edad','altura','peso','meta','act'].forEach(k=>S.profile[k]=+S.profile[k]||0);S.profile.meta=S.profile.obj==='mantener'?S.profile.peso:S.profile.meta;S.weights=[{d:dkey(0),kg:+S.profile.peso}];S.ob=true;save();$('#ob').hidden=true;$('#ob').innerHTML='';go('hoy');if(OB.imp){importSheet()}else toast(`Listo${S.profile.name?', '+S.profile.name:''}. Tu meta es ${ml(calc().goal)} kcal.`)}
+function finishOB(){try{localStorage.removeItem('track-ob')}catch(_){}if(OB.watch!=='si')delete S.watchBrand;S.profile=OB.d;['edad','altura','peso','meta','act'].forEach(k=>S.profile[k]=+S.profile[k]||0);S.profile.meta=S.profile.obj==='mantener'?S.profile.peso:S.profile.meta;S.weights=[{d:dkey(0),kg:+S.profile.peso}];S.ob=true;save();$('#ob').hidden=true;$('#ob').innerHTML='';go('hoy');if(OB.imp){importSheet()}else toast(`Listo${S.profile.name?', '+S.profile.name:''}. Tu meta es ${ml(calc().goal)} kcal.`)}
 
 // ---------- RENDER ----------
 function render(){
@@ -1203,8 +1207,9 @@ document.addEventListener('click',e=>{
   if(d.pg){const[m,g,v]=d.pg.split('|'),o=PD.meals[m]=PD.meals[m]||{};o[g]=Math.max(0,+((o[g]||0)+ +v).toFixed(2));if(!o[g])delete o[g];buzz(4);planEditor();return}
   if(d.eq){eqSheet(d.eq);return}
   if(d.act==='hguide'){shortcutGuide();return}
-  if(d.act==='hsync'){runShortcut();return}
+  if(d.act==='hsync'){if($('[data-hka]'))closeSheet();runShortcut();return}
   if(d.act==='hpaste'){healthFromClipboard();return}
+  if(d.act==='hksnooze'){S.hkSnooze=Date.now();save();closeSheet();return}
   if(d.act==='hkcancel'){try{localStorage.removeItem('track-hkwait')}catch(_){}closeSheet();return}
   if(d.act==='copylink'){const txt=APP_URL+'?hk=1&kcal=ENERGIA&steps=PASOS&min=MINUTOS&kg=PESO';try{navigator.clipboard.writeText(txt).then(()=>toast('Link copiado'),()=>toast('Mantén presionado el link para copiarlo'))}catch(_){toast('Mantén presionado el link para copiarlo')}return}
   if(d.k){keyIn(d.k);return}

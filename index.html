@@ -843,7 +843,12 @@ const SC_NAME='TRACK';
 const isApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 S.health=S.health||{};
 // Atajos escribe los números con el formato regional del iPhone: en español "38,298" es 38,298 kcal (coma decimal) y "8.123" son 8.123 pasos.
-const VERSION='29 nov · 13:10';
+const VERSION='29 nov · 13:45';
+// Al abrir o volver a la app, revisa si hay una versión nueva publicada y se recarga sola
+async function checkUpdate(){if(location.protocol!=='https:'||document.hidden)return;try{const r=await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
+  if(m&&m[1]!==VERSION&&!$('#sheet').classList.contains('on')&&$('#ob').hidden){try{if(sessionStorage.getItem('track-upd')===m[1])return;sessionStorage.setItem('track-upd',m[1])}catch(_){}toast('Actualizando TRACK…');setTimeout(()=>location.replace(location.pathname+'?v='+Date.now()+location.hash),700)}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(checkUpdate,1200)});setTimeout(checkUpdate,3500);
+try{if(new URLSearchParams(location.search).has('v'))history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
 const DEC=(()=>{try{return new Intl.NumberFormat(navigator.language||'es-CL').format(1.5).includes(',')?',':'.'}catch(e){return','}})();
 const pnum=v=>{if(v==null)return NaN;let m=String(v).trim().match(/-?\d[\d.,]*/);if(!m)return NaN;let s=m[0].replace(/[.,]$/,'');
   const hasC=s.includes(','),hasD=s.includes('.');let dec;

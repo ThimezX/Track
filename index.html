@@ -815,7 +815,9 @@ function offSearch(q){clearTimeout(offT);const box=$('#ofl');if(!box)return;cons
 function offRender(k){const box=$('#ofl');if(!box)return;const L=OFFC[k]||[];
   box.innerHTML=`<div class="glab" style="margin:18px 4px 6px">En la base de datos</div>`+(L.length?L.map((x,i)=>`<button class="frow" data-offi="${i}" data-offk="${esc(k)}"><span class="n">${esc(x.P.n)}<small>${esc([x.P.b,x.P.q].filter(Boolean).join(' · '))||'Open Food Facts'} · por 100 ${x.P.u||'g'}</small></span><span class="kc">${R(x.P.k)}</span>${CHEV}</button>`).join(''):`<p class="mut" style="padding:4px">Nada con ese nombre. Prueba con otras palabras o escanea el código.</p>`)}
 function offPick(k,i){const x=(OFFC[k]||[])[i];if(!x)return;const P=x.P;P.k=R(P.k);S.prods[x.p.code]=P;save();openProd(x.p.code)}
-function offUnit(p){const t=[p.serving_size,p.quantity].filter(Boolean).join(' ');if(/\d\s*(ml|cl|cc|l|lt|litros?)\b/i.test(t))return'ml';if(/\d\s*(g|gr|kg)\b/i.test(t))return'g';const c=(p.categories_tags||[]).join(' ');return/en:(beverages|milks|waters|juices|sodas|plant-based-milks|drinkable-yogurts)\b/.test(c)?'ml':'g'}
+const LIQ_RE=/\b(bebida|gaseosa|soda|coca|cola|pepsi|sprite|fanta|seven ?up|7 ?up|ginger ale|agua|jugo|nectar|nectar|limonada|leche(?! en polvo)|cerveza|vino|pisco|ron|whisky|vodka|monster|red ?bull|energetica|energy drink|gatorade|powerade|isotonica|te helado|ice tea|kombucha|yogur(t)? bebible|batido|smoothie|cafe helado|bebestible|refresco|kefir|caldo)\b/;
+const isLiqName=n=>LIQ_RE.test(norm(n||''))&&!/\b(en polvo|polvo|galleta|chocolate en barra|queso|mantequilla|dulce de leche|manjar|helado de)\b/.test(norm(n||''));
+function offUnit(p){const t=[p.serving_size,p.quantity].filter(Boolean).join(' ');if(/\d\s*(ml|cl|cc|l|lt|litros?)\b/i.test(t))return'ml';if(/\d\s*(g|gr|kg)\b/i.test(t))return'g';const c=(p.categories_tags||[]).join(' ');if(/en:(beverages|milks|waters|juices|sodas|plant-based-milks|drinkable-yogurts|carbonated-drinks|energy-drinks)\b/.test(c))return'ml';return isLiqName([p.product_name_es,p.product_name,p.generic_name_es].filter(Boolean).join(' '))?'ml':'g'}
 function openProd(code){const P=S.prods[code];foodDetail({bc:code,g:P.sg||100,meal:FS.meal||mealNow()});toast(P.b?`${P.n} · ${P.b}`:P.n)}
 function prodForm(code,P,msg){
   const ed=!!S.prods[code];swapOrOpen(shHead(ed?'Editar producto':'Producto nuevo','food')+`<p class="mut" style="margin-top:-4px">${esc(msg||(ed?'Corrige el nombre o los datos.':'Este producto todavía no está en la base de datos.'))} Copia los datos de la tabla nutricional del envase, en la columna <b>por 100 g</b> (o por 100 ml si es líquido). Lo guardaremos para la próxima vez.</p>
@@ -878,7 +880,7 @@ const SC_NAME='TRACK';
 const isApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 S.health=S.health||{};
 // Atajos escribe los números con el formato regional del iPhone: en español "38,298" es 38,298 kcal (coma decimal) y "8.123" son 8.123 pasos.
-const VERSION='29 nov · 17:45';
+const VERSION='29 nov · 17:55';
 // Al abrir o volver a la app, revisa si hay una versión nueva publicada y se recarga sola
 async function checkUpdate(manual){if(!manual&&(location.protocol!=='https:'||document.hidden))return;if(manual)toast('Buscando actualización…');try{const r=await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
   if(manual&&(!m||m[1]===VERSION)){toast('Ya tienes la última versión');return}
@@ -929,6 +931,7 @@ function healthBad(bad,raw){openSheet(shHead('Datos del reloj raros')+`<p style=
   <p class="mut" style="font-size:.765rem;margin:10px 0 0">Recibido: <code>${esc(raw||'')}</code> · versión ${VERSION}</p><button class="btn o w" style="margin-top:12px" data-act="close">Entendido</button>`)}
 function cleanBadHealth(){let ch=false;for(const d in S.health){const H=S.health[d];if(H&&(H.kcal>5000||H.steps>100000)){delete S.health[d];ch=true}}for(const d in S.days){const D=S.days[d];if(D&&D.ex){const n=D.ex.length;D.ex=D.ex.filter(x=>!(x.src==='salud'&&x.kcal>5000));if(D.ex.length!==n)ch=true}}if(ch)save()}
 cleanBadHealth();
+(()=>{let ch=false;for(const c in S.prods){const P=S.prods[c];if(P&&!P.uFix){if((P.u||'g')==='g'&&isLiqName(P.n)){P.u='ml';ch=true}P.uFix=1}}if(ch)save()})();
 function healthFromURL(){let q;try{q=new URLSearchParams(location.search)}catch(e){return}
   if(!q.has('hk'))return;
   if(isIOS&&!isApp()&&!S.ob){safariHK(q);return true}const got=applyHealth(q);if(!got){try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}return}

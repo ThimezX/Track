@@ -852,7 +852,7 @@ const SC_NAME='TRACK';
 const isApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 S.health=S.health||{};
 // Atajos escribe los números con el formato regional del iPhone: en español "38,298" es 38,298 kcal (coma decimal) y "8.123" son 8.123 pasos.
-const VERSION='29 nov · 15:50';
+const VERSION='29 nov · 16:00';
 // Al abrir o volver a la app, revisa si hay una versión nueva publicada y se recarga sola
 async function checkUpdate(manual){if(!manual&&(location.protocol!=='https:'||document.hidden))return;if(manual)toast('Buscando actualización…');try{const r=await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
   if(manual&&(!m||m[1]===VERSION)){toast('Ya tienes la última versión');return}
@@ -893,7 +893,7 @@ function pfApply(){const v={};$$('[data-pf]').forEach(i=>v[i.dataset.pf]=i.value
   if(chk){er.textContent=chk[2];const f=$(`[data-pf="${chk[0]}"]`);if(f)f.focus();buzz(20);return}
   const P=S.profile,before=calc().goal;P.name=v.name;['edad','altura','peso','meta'].forEach(k=>P[k]=+v[k]);
   if(!S.weights.length||lastW()!==P.peso){S.weights=S.weights.filter(x=>x.d!==dkey(0));S.weights.push({d:dkey(0),kg:P.peso})}
-  save();render();const after=calc().goal;toast(after!==before?`Meta recalculada: ${ml(after)} kcal al día`:`Guardado · tu meta sigue en ${ml(after)} kcal al día`);buzz(12)}
+  save();render();const after=calc().goal,F=factorial(P),m=P.altura/100;toast(`IMC ${num(+(P.peso/(m*m)).toFixed(1))} · ${num(F.kcalkg)} kcal × ${num(P.peso)} kg = ${ml(after)} kcal al día`);buzz(12)}
 function healthBad(bad,raw){openSheet(shHead('Datos del reloj raros')+`<p style="margin-top:-4px">El atajo mandó números imposibles para un solo día, así que <b>no los cargué</b>:</p><div class="card" style="margin:12px 0">${bad.map(([a,b])=>`<div class="row sp" style="min-height:40px"><span>${a}</span><b class="num">${b}</b></div>`).join('')}</div>
   <p class="mut">Casi siempre es porque el atajo está sumando todo tu historial de Salud, no solo hoy. Arréglalo así:</p>
   <ol class="guide"><li>Abre <b>Atajos</b> y toca los <b>···</b> del atajo <b>TRACK</b>.</li><li>En cada acción <b>Buscar muestras de salud</b> (Energía activa, Pasos y Minutos de ejercicio) revisa que haya un filtro <b>Fecha de inicio · es hoy</b>. Si no está, toca <b>Agregar filtro</b> y agrégalo.</li><li>Si dice <b>Límite</b> activado en esas tres, apágalo (solo el Peso lleva límite 1).</li><li>Vuelve a TRACK y toca <b>Actualizar</b>.</li></ol>

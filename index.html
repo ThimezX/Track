@@ -873,7 +873,14 @@ function healthFromURL(){let q;try{q=new URLSearchParams(location.search)}catch(
   setTimeout(()=>toast(got.length?'Salud sincronizada: '+got.join(' · '):'Sincronizado, pero Salud no tenía datos de hoy'),2400);
 }
 async function healthFromClipboard(){try{const t=await navigator.clipboard.readText();const i=t.indexOf('hk=');if(i<0)throw 0;const got=applyHealth(new URLSearchParams(t.slice(t.indexOf('?')>=0?t.indexOf('?')+1:i)));try{localStorage.removeItem('track-hkwait')}catch(_){}if($('#sheet').classList.contains('on')&&$('[data-hkp]'))closeSheet();render();if(!got)return;toast(got.length?'Salud sincronizada: '+got.join(' · '):'Sin datos nuevos')}catch(e){toast('No encontré datos de Salud copiados')}}
-const runShortcut=()=>{try{localStorage.setItem('track-hkwait',Date.now())}catch(_){}location.href='shortcuts://run-shortcut?name='+encodeURIComponent(SC_NAME)};
+const SC_RUN='shortcuts://run-shortcut?name='+encodeURIComponent(SC_NAME);
+const runShortcut=()=>{try{localStorage.setItem('track-hkwait',Date.now())}catch(_){}
+  // En apps de pantalla de inicio iOS abre mejor un enlace tocado que un cambio de location
+  const a=document.createElement('a');a.href=SC_RUN;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>{if(!document.hidden)scFail()},1800)};
+function scFail(){openSheet(shHead('Abrir Atajos')+`<div data-scf><p style="margin-top:-4px">Toca el botón para abrir el atajo <b>TRACK</b>:</p>
+  <a class="btn o w" href="${SC_RUN}" style="margin:12px 0 18px;text-decoration:none">Abrir atajo TRACK</a>
+  <p class="mut" style="margin:0 0 8px">Si tampoco se abre:</p><ol class="guide" style="margin-top:0"><li>Si iPhone pregunta <b>“¿Abrir en Atajos?”</b>, toca <b>Abrir</b>.</li><li>Revisa que la app <b>Atajos</b> esté instalada (búscala en el App Store si la borraste).</li><li>En Atajos, el atajo debe llamarse exactamente <b>TRACK</b>.</li><li>Si usas Tiempo en pantalla, revisa que Atajos no esté bloqueado.</li></ol></div>`)}
 function hkPending(){let t=0;try{t=+localStorage.getItem('track-hkwait')||0}catch(_){}return t&&Date.now()-t<6*60000}
 const HK_EVERY=5*3600e3;
 function hkAsk(){if(!S.ob||!isIOS||!S.watchBrand||hkPending()||!$('#lock').hidden||!$('#ob').hidden)return;if($('#sheet').classList.contains('on'))return;

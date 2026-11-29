@@ -683,7 +683,7 @@ function calc(P=S.profile){
   let goal=F.kcalkg*w;goal=Math.max(goal,1200);
   const p=1.8*w,f=goal*.27/9,c=Math.max(0,(goal-p*4-f*9)/4),m=h/100;
   const pt=(P===S.profile&&S.plan&&S.plan.use&&planOn())?planTotals(S.plan.meals):null;
-  return{bmr:R(bmr),tdee:R(tdee),goal:pt?pt.kcal:R(goal),p:pt?pt.p:R(p),f:pt?pt.f:R(f),c:pt?pt.c:R(c),fromPlan:!!pt,bmi:w/(m*m),lo:18.5*m*m,hi:24.9*m*m,water:Math.min(14,Math.max(6,R(w*35/250)))};
+  return{bmr:R(bmr),tdee:R(tdee),goal:pt?pt.kcal:R(goal),p:pt?pt.p:R(p),f:pt?pt.f:R(f),c:pt?pt.c:R(c),fromPlan:!!pt,bmi:w/(m*m),lo:18.5*m*m,hi:24.9*m*m,ideal:21.7*m*m,water:Math.min(14,Math.max(6,R(w*35/250)))};
 }
 const exKcal=(met,min)=>R(met*3.5*S.profile.peso/200*min);
 const LIQ=new Set(['Leche descremada','Leche entera','Café con leche','Café o té sin azúcar','Jugo de naranja','Bebida cola','Bebida zero','Cerveza','Vino tinto']);
@@ -852,7 +852,7 @@ const SC_NAME='TRACK';
 const isApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 S.health=S.health||{};
 // Atajos escribe los números con el formato regional del iPhone: en español "38,298" es 38,298 kcal (coma decimal) y "8.123" son 8.123 pasos.
-const VERSION='29 nov · 14:40';
+const VERSION='29 nov · 15:15';
 // Al abrir o volver a la app, revisa si hay una versión nueva publicada y se recarga sola
 async function checkUpdate(manual){if(!manual&&(location.protocol!=='https:'||document.hidden))return;if(manual)toast('Buscando actualización…');try{const r=await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
   if(manual&&(!m||m[1]===VERSION)){toast('Ya tienes la última versión');return}
@@ -1138,7 +1138,7 @@ function vProgreso(){
   <div class="fig" style="margin-top:18px"><svg id="chart" role="img" aria-label="Evolución del peso"></svg></div></div>
   <div class="card"><div class="row sp"><h2 class="h2">Calorías de la semana</h2><span class="mut">meta ${ml(C.goal)}</span></div><div class="bars" style="margin-top:16px"><span class="gline" style="bottom:calc(${C.goal/mx*100}% * (150 - 20) / 150 + 20px)"></span>${ds.map((o,i)=>`<div class="${kv[i]>C.goal?'over':kv[i]?'':'zero'}"><small class="mut num" style="font-size:.647rem">${kv[i]?ml(kv[i]):''}</small><i style="height:${Math.max(3,kv[i]/mx*100)}%" title="${ml(kv[i])} kcal"></i><span>${dAt(o).toLocaleDateString('es-CL',{weekday:'short'}).slice(0,2)}</span></div>`).join('')}</div><div class="legend"><span style="--d:var(--or)">Dentro de la meta</span><span style="--d:var(--bad)">Sobre la meta</span></div></div>
   <div class="card"><div class="stats"><div><b class="num">${ml(avg)}</b><span>kcal promedio</span></div><div><b class="num">${logged.length}/7</b><span>días registrados</span></div><div><b class="num">${num(wavg*.25)} L</b><span>agua promedio</span></div></div></div>
-  <div class="card"><div class="row sp"><h2 class="h2">Índice de masa corporal</h2><b class="num">${num(C.bmi)}</b></div><div class="bmi"><i style="background:#7fb7f0"></i><i style="background:#22a699;flex:1.6"></i><i style="background:#f4ad2c"></i><i style="background:#e5484d"></i></div><div class="bmk"><b style="left:${bmiPos}%"></b></div><p class="mut" style="margin:8px 0 0">Estás en rango <b style="color:var(--ink)">${bmiLab}</b>. Para tu altura, el rango saludable va de ${num(C.lo)} a ${num(C.hi)} kg.</p></div>
+  <div class="card"><div class="row sp"><h2 class="h2">Índice de masa corporal</h2><b class="num">${num(C.bmi)}</b></div><div class="bmi"><i style="background:#7fb7f0"></i><i style="background:#22a699;flex:1.6"></i><i style="background:#f4ad2c"></i><i style="background:#e5484d"></i></div><div class="bmk"><b style="left:${bmiPos}%"></b></div><p class="mut" style="margin:8px 0 0">Estás en rango <b style="color:var(--ink)">${bmiLab}</b>. Para tu altura, el rango saludable va de ${num(C.lo)} a ${num(C.hi)} kg y tu <b style="color:var(--ink)">peso ideal es ${num(+C.ideal.toFixed(1))} kg</b> (IMC 21,7).</p></div>
   <div class="card"><h2 class="h2" style="margin-bottom:12px">Fotos de progreso</h2><div class="photos"><label class="upl"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Agregar<input id="pin" type="file" accept="image/*" hidden></label>${S.photos.map((p,i)=>`<div class="pho"><img src="${esc(p.src)}" alt="Foto del ${esc(p.d)}"><span>${esc(p.d.slice(8))}/${esc(p.d.slice(5,7))}</span><button class="x" data-delp="${i}" aria-label="Borrar foto">${CLOSE}</button></div>`).join('')}</div><p class="mut" style="margin:10px 0 0">Las fotos se guardan solo en este teléfono.</p></div>`;
 }
 function drawChart(){
@@ -1196,6 +1196,7 @@ function avoidSheet(fromOb){const P=fromOb?OB.d:S.profile;const h=`${fromOb?'':s
 let OB=null;
 const OBSTEPS=['wel','name','body','size','goal','act','avoid','watch','plan'];
 function startOB(){try{const sv=JSON.parse(localStorage.getItem('track-ob')||'null');if(sv&&sv.d&&Date.now()-(sv.t||0)<14*864e5){OB=sv;renderOB();return}}catch(_){}const d=JSON.parse(JSON.stringify(fresh().profile));Object.assign(d,{sexo:'',edad:'',altura:'',peso:'',meta:'',act:'',obj:''});OB={i:0,d};renderOB()}
+const idealKg=d=>{const m=(+d.altura)/100;return m>1?Math.round(21.7*m*m*2)/2:0};
 const OBDEF={edad:30,altura:170,peso:70,meta:65};
 const okN=(v,a,b)=>v!==''&&v!=null&&isFinite(+v)&&+v>=a&&+v<=b;
 function obErr(s){const d=OB.d;
@@ -1216,7 +1217,7 @@ function renderOB(){
   if(s==='name'){q='¿Cómo te llamas?';b=`<input id="obn" type="text" value="${esc(d.name)}" placeholder="Tu nombre" autocomplete="given-name" style="font-size:1.294rem;min-height:60px;margin-top:14px" aria-label="Tu nombre">`}
   if(s==='body'){q='Cuéntanos de ti';b=`<p class="mut">Lo usamos para calcular cuánta energía gastas.</p><div class="opts" style="grid-template-columns:1fr 1fr">${[['h','Hombre'],['m','Mujer']].map(([k,t])=>`<button class="opt ${d.sexo===k?'on':''}" data-obset="sexo:${k}" style="justify-content:center"><b>${t}</b></button>`).join('')}</div><div class="sec">Edad</div>${stp('edad',d.edad,1,'años')}`}
   if(s==='size'){q='Tu altura y peso';b=`<div class="sec">Altura</div>${stp('altura',d.altura,1,'centímetros')}<div class="sec">Peso actual</div>${stp('peso',d.peso,.5,'kilos')}`}
-  if(s==='goal'){q='¿Cuál es tu objetivo?';b=`<div class="opts">${[['bajar','Bajar de peso','Un déficit suave de 500 kcal al día'],['mantener','Mantenerme','Comer lo que gastas'],['subir','Subir masa','300 kcal extra al día']].map(([k,t,sm])=>`<button class="opt ${d.obj===k?'on':''}" data-obset="obj:${k}"><span><b>${t}</b><small>${sm}</small></span></button>`).join('')}</div>${d.obj!=='mantener'?`<div class="sec">Peso meta</div>${stp('meta',d.meta,.5,'kilos')}`:''}`}
+  if(s==='goal'){q='¿Cuál es tu objetivo?';b=`<div class="opts">${[['bajar','Bajar de peso','Menos calorías por kilo de peso'],['mantener','Mantenerme','Comer lo que gastas'],['subir','Subir masa','Más calorías por kilo de peso']].map(([k,t,sm])=>`<button class="opt ${d.obj===k?'on':''}" data-obset="obj:${k}"><span><b>${t}</b><small>${sm}</small></span></button>`).join('')}</div>${d.obj!=='mantener'?`<div class="sec">Peso meta</div>${stp('meta',d.meta,.5,'kilos')}${idealKg(d)?`<p class="mut" style="text-align:center;margin:8px 0 0">Tu peso ideal es <b style="color:var(--ink)">${num(idealKg(d))} kg</b> (IMC 21,7 para tu altura)</p>`:''}`:''}`}
   if(s==='act'){q='¿Qué tan activo eres?';b=`<div class="opts">${[[1.2,'Sedentario','Trabajo de escritorio, poco ejercicio'],[1.375,'Ligero','Ejercicio 1 a 3 días por semana'],[1.55,'Moderado','Ejercicio 3 a 5 días por semana'],[1.725,'Muy activo','Ejercicio intenso casi todos los días']].map(([v,t,sm])=>`<button class="opt ${+d.act===v?'on':''}" data-obset="act:${v}"><span><b>${t}</b><small>${sm}</small></span></button>`).join('')}</div>`}
   if(s==='avoid'){q='¿Algo que no comas?';b=avoidSheet(true)}
   if(s==='watch'){q='¿Usas un reloj inteligente?';b=`<p class="mut">Si tienes Apple Watch o un reloj Xiaomi, TRACK puede traer tus calorías activas, pasos, minutos de ejercicio y peso cada vez que la abras.</p><div class="opts">${[['si','Sí, quiero conectarlo','Apple Watch o Xiaomi con iPhone'],['no','Ahora no','Puedes hacerlo después en Perfil']].map(([k,t,sm])=>`<button class="opt ${OB.watch===k?'on':''}" data-obw="${k}"><span><b>${t}</b><small>${sm}</small></span></button>`).join('')}</div>${OB.watch==='si'?`<div class="sec">¿Qué reloj tienes?</div>${brandPick(OB.brand,'data-obb')}${OB.brand?`<div style="margin-top:18px">${guideHTML(true,OB.brand)}</div>`:''}`:''}`}
@@ -1278,7 +1279,7 @@ document.addEventListener('click',e=>{
   if(d.obb){OB.brand=d.obb;S.watchBrand=d.obb;renderOB();setTimeout(()=>{const g=$('#ob [data-obb].on');if(g)g.scrollIntoView({behavior:'smooth',block:'start'})},80);return}
   if(d.gbrand){S.watchBrand=d.gbrand;save();shortcutGuide(d.gbrand);return}
   if(d.obset){const[k,v]=d.obset.split(':');OB.d[k]=k==='act'?+v:v;if(k==='obj'&&v!=='mantener'&&OB.d.meta!==''&&OB.d.meta===OB.d.peso)OB.d.meta='';buzz(5);renderOB();return}
-  if(d.obs){const[k,v]=d.obs.split(':');const cur=OB.d[k]===''||OB.d[k]==null?(k==='meta'&&OB.d.peso!==''?+OB.d.peso:OBDEF[k]):+OB.d[k]+ +v;OB.d[k]=+(+cur).toFixed(1);$(`[data-obf="${k}"]`).value=OB.d[k];buzz(4);obSync();return}
+  if(d.obs){const[k,v]=d.obs.split(':');const cur=OB.d[k]===''||OB.d[k]==null?(k==='meta'?(idealKg(OB.d)||(OB.d.peso!==''?+OB.d.peso:OBDEF[k])):OBDEF[k]):+OB.d[k]+ +v;OB.d[k]=+(+cur).toFixed(1);$(`[data-obf="${k}"]`).value=OB.d[k];buzz(4);obSync();return}
   if(d.avoid){const P=$('#ob').hidden?S.profile:OB.d,a=P.avoid,i=a.indexOf(d.avoid);i<0?a.push(d.avoid):a.splice(i,1);t.classList.toggle('on',i<0);t.setAttribute('aria-pressed',i<0);if($('#ob').hidden){save();render()}else renderOB();return}
   if(d.avdel!==undefined){const P=$('#ob').hidden?S.profile:OB.d;P.avoidTxt.splice(+d.avdel,1);if($('#ob').hidden){save();avoidSheet();render()}else renderOB();return}
   if(d.act==='avadd'){const P=$('#ob').hidden?S.profile:OB.d,v=$('#avt').value.trim();if(!v)return;P.avoidTxt.push(v);if($('#ob').hidden){save();avoidSheet();render()}else renderOB();return}

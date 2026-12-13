@@ -706,9 +706,9 @@ const initial=()=>(S.profile.name||'T').trim().charAt(0).toUpperCase()||'T';
 const avIn=()=>S.profile.photo?`<img src="${S.profile.photo}" alt="">`:esc(initial());
 function streak(){let s=0;for(let o=0;o>-400;o--){const x=S.days[dkey(o)];if(x&&x.food.length)s++;else if(o<0)break}return s}
 function seedDemo(){
-  const P=S.profile;Object.assign(P,{name:P.name||'Pedro',sexo:'h',edad:28,altura:175,peso:78,meta:72,act:1.375,obj:'bajar',pref:['proteica']});
-  S.weights=[81.2,80.6,80.3,79.8,79.5,78.9,78.4,78].map((kg,i)=>({d:dkey(-7*(7-i)),kg}));
-  const fi=n=>FOODS.findIndex(x=>x[0]===n),F=(n,g,m)=>fromFood(fi(n),g,m),kc=(m,min)=>R(m*3.5*78/200*min);
+  const P=S.profile;Object.assign(P,{name:'Camila',sexo:'m',edad:31,altura:163,peso:66,meta:60,act:1.375,obj:'bajar',pref:['proteica']});
+  S.weights=[69.2,68.7,68.4,67.9,67.5,67,66.4,66].map((kg,i)=>({d:dkey(-7*(7-i)),kg}));
+  const fi=n=>FOODS.findIndex(x=>x[0]===n),F=(n,g,m)=>fromFood(fi(n),g,m),kc=(m,min)=>R(m*3.5*66/200*min);
   const menus=[[F('Pan integral',70,'Desayuno'),F('Palta',30,'Desayuno'),F('Huevo',100,'Desayuno'),F('Café con leche',250,'Desayuno'),F('Pechuga de pollo',150,'Almuerzo'),F('Arroz blanco cocido',150,'Almuerzo'),F('Lechuga',50,'Almuerzo')],
    [F('Avena',40,'Desayuno'),F('Leche descremada',200,'Desayuno'),F('Plátano',120,'Desayuno'),fromRecipe(10,1,'Almuerzo'),F('Yogur natural',125,'Once'),F('Marraqueta',50,'Once'),fromRecipe(16,1,'Cena')],
    [F('Marraqueta',100,'Desayuno'),F('Quesillo',30,'Desayuno'),F('Café con leche',250,'Desayuno'),fromRecipe(2,1,'Almuerzo'),F('Manzana',150,'Once'),fromRecipe(5,1,'Cena')]];
@@ -883,7 +883,7 @@ const SC_NAME='TRACK';
 const isApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 S.health=S.health||{};
 // Atajos escribe los números con el formato regional del iPhone: en español "38,298" es 38,298 kcal (coma decimal) y "8.123" son 8.123 pasos.
-const VERSION='13 dic · 14:30';
+const VERSION='13 dic · 14:40';
 // Al abrir o volver a la app, revisa si hay una versión nueva publicada y se recarga sola
 async function checkUpdate(manual){if(!manual&&(location.protocol!=='https:'||document.hidden))return;if(manual)toast('Buscando actualización…');try{const r=await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
   if(manual&&(!m||m[1]===VERSION)){toast('Ya tienes la última versión');return}

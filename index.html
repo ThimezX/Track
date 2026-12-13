@@ -283,7 +283,8 @@ input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;bac
 
 .qa.wide{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;gap:16px;min-height:84px;background:var(--or);border-color:var(--or);color:#fff}.qa.wide small{color:#fff;opacity:.9}
 .scico{width:52px;height:52px;border-radius:16px;background:#ffffff2e;display:grid;place-content:center;flex:none}.scico svg{width:28px;height:28px}
-.scanb{width:52px;height:48px;border-radius:14px;border:0;background:var(--or);color:#fff;display:grid;place-content:center;cursor:pointer;flex:none;transition:transform 160ms var(--eo)}.scanb:active{transform:scale(.95)}
+.scanb{width:52px;height:48px;border-radius:14px;border:0;background:var(--or);color:#fff;display:grid;place-content:center;cursor:pointer;flex:none;transition:transform 160ms var(--eo)}.scanb:active{transform:scale(.95)}.scanb.alt{background:var(--or2);color:var(--ord);width:48px}
+.aii{display:grid;grid-template-columns:24px 1fr 92px;gap:10px;align-items:center;padding:12px 4px;border-bottom:1px solid var(--line)}.aii input[type=checkbox]{width:22px;height:22px;accent-color:var(--or)}.aii .n b{display:block;font-size:.94rem}.aii .n small{color:var(--mut);font-size:.765rem}.aii .gin{display:flex;align-items:center;gap:4px}.aii .gin input{width:64px;text-align:right;padding:10px 8px;min-height:44px}.aii.off{opacity:.45}.aiph{width:100%;max-height:220px;object-fit:cover;border-radius:16px;margin:4px 0 12px}
 .scan{position:relative;border-radius:22px;overflow:hidden;background:#000;aspect-ratio:4/3}
 .scan video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .sframe{position:absolute;left:8%;right:8%;top:29%;bottom:29%;border:3px solid #fff;border-radius:16px;box-shadow:0 0 0 999px #0007;pointer-events:none}
@@ -716,6 +717,7 @@ function seedDemo(){
 }
 
 // ---------- ESCÁNER DE CÓDIGOS DE BARRA ----------
+const CAM='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 const BARS='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>';
 S.prods=S.prods||{};
 const prodF=c=>{const P=S.prods[c];return P?[P.n,P.sg||100,P.sg?(P.sl||'1 porción'):'100 '+(P.u||'g'),P.k,P.p,P.c,P.f]:null};
@@ -881,7 +883,7 @@ const SC_NAME='TRACK';
 const isApp=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 S.health=S.health||{};
 // Atajos escribe los números con el formato regional del iPhone: en español "38,298" es 38,298 kcal (coma decimal) y "8.123" son 8.123 pasos.
-const VERSION='29 nov · 18:05';
+const VERSION='13 dic · 03:40';
 // Al abrir o volver a la app, revisa si hay una versión nueva publicada y se recarga sola
 async function checkUpdate(manual){if(!manual&&(location.protocol!=='https:'||document.hidden))return;if(manual)toast('Buscando actualización…');try{const r=await fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
   if(manual&&(!m||m[1]===VERSION)){toast('Ya tienes la última versión');return}
@@ -926,6 +928,62 @@ function pfApply(){const v={};$$('[data-pf]').forEach(i=>v[i.dataset.pf]=i.value
   const P=S.profile,before=calc().goal;P.name=v.name;['edad','altura'].forEach(k=>P[k]=dnum(v[k]));P.peso=kg2(dnum(v.peso));P.meta=kg2(dnum(v.meta));
   if(!S.weights.length||lastW()!==P.peso){S.weights=S.weights.filter(x=>x.d!==dkey(0));S.weights.push({d:dkey(0),kg:P.peso})}
   save();render();const after=calc().goal,F=factorial(P),m=P.altura/100;toast(`IMC ${num(+(P.peso/(m*m)).toFixed(1))} · ${num(F.kcalkg)} kcal × ${kgf(P.peso)} kg = ${ml(after)} kcal al día`);buzz(12)}
+// ---------- Foto del plato: una IA reconoce los alimentos y la persona pone los gramos
+const AIP={gemini:['Gemini (Google)','Gratis con límite diario','https://aistudio.google.com/apikey'],claude:['Claude (Anthropic)','Pagado, unos pocos pesos por foto','https://console.anthropic.com/settings/keys']};
+const aiHelp=pv=>`<ol class="guide" style="margin:6px 0 0"><li>Entra a <a href="${AIP[pv][2]}" target="_blank" rel="noopener" style="color:var(--ord);font-weight:700">${pv==='gemini'?'Google AI Studio':'la consola de Anthropic'}</a> con tu cuenta${pv==='gemini'?' de Google':''}.</li><li>Toca <b>${pv==='gemini'?'Create API key':'Create Key'}</b> y copia la clave.</li><li>Vuelve aquí y pégala abajo.</li></ol><p class="mut" style="font-size:.765rem;margin:8px 0 0">${AIP[pv][1]}. La clave queda solo en este teléfono y no se copia en el respaldo.</p>`;
+function aiSetup(next){const pv=(S.ai&&S.ai.prov)||'gemini';swapOrOpen(shHead('Foto del plato','food')+`<p style="margin-top:-4px">Para reconocer la comida de una foto, TRACK usa una IA. Necesita una clave tuya, se configura una sola vez.</p>
+  <div class="seg" style="margin:14px 0 4px" role="group" aria-label="IA">${Object.entries(AIP).map(([k,a])=>`<button class="${k===pv?'on':''}" data-aip="${k}" aria-pressed="${k===pv}">${a[0].split(' ')[0]}</button>`).join('')}</div>
+  <div id="aihelp">${aiHelp(pv)}</div>
+  <label class="lb" for="aikey" style="margin-top:14px">Clave</label><input id="aikey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Pega la clave aquí" value="${esc((S.ai&&S.ai.key)||'')}">
+  <p id="aierr" class="mut" role="alert" style="color:var(--bad);margin:6px 0 0"></p>
+  <button class="btn o w" style="margin-top:12px" data-act="aisave" data-next="${next?1:0}">Guardar clave</button>${S.ai?`<button class="btn t w" style="margin-top:6px;color:var(--bad)" data-act="aidel">Borrar clave</button>`:''}`)}
+let AIF=null;
+function fotoSheet(){if(!S.ai||!S.ai.key){aiSetup(true);return}
+  swapOrOpen(shHead('Foto del plato','food')+`<p style="margin-top:-4px">Saca la foto <b>desde arriba</b> y con buena luz. La IA reconoce qué hay; tú pones los gramos.</p>
+  <label class="btn o w" style="margin-top:14px">${CAM} Sacar o elegir foto<input id="pfoto" type="file" accept="image/*" hidden></label>
+  <p id="pfst" class="mut" role="status" style="text-align:center;min-height:22px;margin:12px 0 0"></p>
+  <p class="mut" style="font-size:.765rem;margin:14px 0 0">La foto se envía a ${AIP[S.ai.prov][0]} para analizarla. <button class="lnk" data-act="aisetup" style="padding:0;min-height:0;font-size:inherit">Cambiar IA o clave</button></p>`);
+  $('#pfoto').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const st=$('#pfst');
+    try{st.textContent='Preparando la foto…';const img=await loadImg(f),W=img.width||img.naturalWidth,H=img.height||img.naturalHeight,sc=Math.min(1,1024/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.round(W*sc);c.height=Math.round(H*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      const url=c.toDataURL('image/jpeg',.8);st.textContent='Mirando tu plato…';const items=await aiFoods(url.split(',')[1]);
+      if(!items.length){st.textContent='No reconocí comida en la foto. Prueba con otra, más de cerca y desde arriba.';return}
+      AIF={url,items:items.map(aiMatch)};aiReview()}
+    catch(err){st.textContent=aiErr(err)}}}
+function aiErr(e){const m=String(e&&e.message||e);if(/401|403|API_KEY|invalid.*key|authentication|permission/i.test(m))return'La clave no funcionó. Revísala en “Cambiar IA o clave”.';if(/429|quota|rate|RESOURCE_EXHAUSTED|overloaded|529/i.test(m))return'Se alcanzó el límite de la IA por ahora. Prueba en unos minutos.';if(/Failed to fetch|NetworkError|Load failed|abort/i.test(m))return'Sin conexión. Prueba de nuevo.';return'No pude analizar la foto ('+m.slice(0,80)+'). Prueba de nuevo.'}
+const AI_PROMPT=`Eres nutricionista en Chile. Mira la foto y lista cada alimento o preparación distinta que se vea en el plato o la mesa. Usa nombres simples en español de Chile (ej. "arroz blanco cocido", "pechuga de pollo a la plancha", "palta", "ensalada de tomate"). Para cada uno estima los gramos que se ven y da sus valores nutricionales por 100 g (o 100 ml si es líquido). Responde SOLO con JSON válido, sin texto extra, con esta forma: {"items":[{"nombre":"...","gramos":120,"kcal":130,"proteina":2.7,"carbohidratos":28,"grasa":0.3,"liquido":false}]}. Si no hay comida, responde {"items":[]}.`;
+let GEM_MODEL=null;
+async function gemModel(key){if(GEM_MODEL)return GEM_MODEL;try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${encodeURIComponent(key)}`);if(r.status===400||r.status===401||r.status===403)throw new Error('API_KEY '+r.status);const j=await r.json();
+    const ok=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/gemini-[\d.]+-flash/.test(m.name)&&!/image|tts|audio|live|thinking|embedding|exp/.test(m.name));
+    const ver=n=>{const v=(n.match(/gemini-([\d.]+)/)||[])[1]||'0';return v.split('.').reduce((a,x,i)=>a+(+x)/Math.pow(100,i),0)};
+    ok.sort((a,b)=>(/preview/.test(a.name)-/preview/.test(b.name))||(/lite/.test(a.name)-/lite/.test(b.name))||ver(b.name)-ver(a.name));
+    GEM_MODEL=(ok[0]&&ok[0].name.replace('models/',''))||'gemini-flash-latest'}catch(e){if(/API_KEY/.test(e.message))throw e;GEM_MODEL='gemini-flash-latest'}return GEM_MODEL}
+async function aiFoods(b64){const {prov,key}=S.ai;let txt='';const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),45000);
+  try{if(prov==='claude'){const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-haiku-5-5',max_tokens:1500,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},{type:'text',text:AI_PROMPT}]}]})});
+      const j=await r.json();if(!r.ok)throw new Error(r.status+' '+((j.error&&j.error.message)||''));txt=(j.content||[]).map(c=>c.text||'').join('')}
+    else{const m=await gemModel(key),r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:AI_PROMPT},{inline_data:{mime_type:'image/jpeg',data:b64}}]}],generationConfig:{responseMimeType:'application/json',temperature:.2}})});
+      const j=await r.json();if(!r.ok){if(r.status===404)GEM_MODEL=null;throw new Error(r.status+' '+((j.error&&(j.error.status+' '+j.error.message))||''))}txt=((((j.candidates||[])[0]||{}).content||{}).parts||[]).map(p=>p.text||'').join('')}}
+  finally{clearTimeout(to)}
+  const js=txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1);let o;try{o=JSON.parse(js)}catch(e){throw new Error('respuesta rara de la IA')}
+  return (o.items||[]).filter(x=>x&&x.nombre).slice(0,12).map(x=>({n:cleanName(x.nombre),est:Math.max(0,Math.round(+x.gramos||0)),k:Math.max(0,+x.kcal||0),p:Math.max(0,+x.proteina||0),c:Math.max(0,+x.carbohidratos||0),f:Math.max(0,+x.grasa||0),u:x.liquido?'ml':'g'}))}
+function aiMatch(x){const t=norm(x.n),words=t.split(/\s+/).filter(w=>w.length>2);let best=-1,score=0;
+  FOODS.forEach((F,i)=>{const fn=norm(F[0]),fw=fn.split(/[\s()]+/).filter(w=>w.length>2);if(!fw.length)return;const hit=fw.filter(w=>words.includes(w)).length;const sc=fn===t?99:hit===fw.length?hit*10+fw.length:0;if(sc>score){score=sc;best=i}});
+  return Object.assign(x,{fi:score>=10?best:null,on:true,g:''})}
+function aiReview(){const meal=FS.meal||mealNow();swapOrOpen(shHead('¿Qué hay en tu plato?','food')+`<img class="aiph" src="${AIF.url}" alt="Tu plato">
+  <p class="mut" style="margin:0 0 4px">Revisa lo que encontré y escribe los <b>gramos</b> de cada uno. Desmarca lo que no corresponda.</p>
+  <div id="ail">${AIF.items.map((x,i)=>{const F=x.fi!=null?FOODS[x.fi]:null,u=F?fU(x.fi):x.u,k=F?F[3]:x.k;return`<div class="aii ${x.on?'':'off'}" data-row="${i}"><input type="checkbox" ${x.on?'checked':''} data-aion="${i}" aria-label="Incluir ${esc(x.n)}"><span class="n"><b>${esc(F?F[0]:x.n)}</b><small>${R(k)} kcal por 100 ${u} · ${F?'de TRACK':'estimado por IA'}</small></span><span class="gin"><input type="text" inputmode="decimal" data-aig="${i}" value="${esc(x.g)}" placeholder="≈${x.est||''}" aria-label="Gramos de ${esc(x.n)}"><small class="mut">${u}</small></span></div>`}).join('')}</div>
+  <div class="seg ms" style="margin-top:14px" role="group" aria-label="Comida">${mealsFor(day()).map(m=>`<button class="${m===meal?'on':''}" data-fsm="${m}">${m}</button>`).join('')}</div>
+  <p id="aist" class="mut" role="alert" style="min-height:20px;margin:10px 0 0;text-align:center"></p>
+  <button class="btn o w" data-act="aiadd">Agregar al registro</button><button class="btn t w" style="margin-top:6px" data-act="aiagain">Otra foto</button>`);
+  $$('[data-aion]').forEach(c=>c.onchange=()=>{const i=+c.dataset.aion;AIF.items[i].on=c.checked;c.closest('.aii').classList.toggle('off',!c.checked)});
+  $$('[data-aig]').forEach(c=>c.oninput=()=>{AIF.items[+c.dataset.aig].g=c.value})}
+function aiAdd(){const meal=FS.meal||mealNow(),st=$('#aist'),sel=AIF.items.filter(x=>x.on);
+  if(!sel.length){st.textContent='Marca al menos un alimento.';return}
+  const miss=sel.find(x=>!(dnum(x.g)>0));if(miss){st.textContent=`Escribe los gramos de “${miss.fi!=null?FOODS[miss.fi][0]:miss.n}”.`;const i=AIF.items.indexOf(miss),f=$(`[data-aig="${i}"]`);if(f)f.focus();buzz(20);return}
+  const D=day();sel.forEach(x=>{const g=Math.round(dnum(x.g)*10)/10;let e;
+    if(x.fi!=null)e=fromFood(x.fi,g,meal);
+    else{const code='ia-'+norm(x.n).replace(/[^a-z0-9]+/g,'-').slice(0,40);S.prods[code]=Object.assign(S.prods[code]||{},{n:x.n,b:'Foto del plato',k:R(x.k),p:x.p,c:x.c,f:x.f,sg:0,u:x.u,src:'ia',uFix:1});e=fromProd(code,g,meal)}
+    D.food.push(e)});
+  save();buzz();closeSheet();if(tab!=='hoy')go('hoy');else render();toast(`${sel.length} ${sel.length===1?'alimento agregado':'alimentos agregados'} a ${meal}`);AIF=null}
 function healthBad(bad,raw){openSheet(shHead('Datos del reloj raros')+`<p style="margin-top:-4px">El atajo mandó números imposibles para un solo día, así que <b>no los cargué</b>:</p><div class="card" style="margin:12px 0">${bad.map(([a,b])=>`<div class="row sp" style="min-height:40px"><span>${a}</span><b class="num">${b}</b></div>`).join('')}</div>
   <p class="mut">Casi siempre es porque el atajo está sumando todo tu historial de Salud, no solo hoy. Arréglalo así:</p>
   <ol class="guide"><li>Abre <b>Atajos</b> y toca los <b>···</b> del atajo <b>TRACK</b>.</li><li>En cada acción <b>Buscar muestras de salud</b> (Energía activa, Pasos y Minutos de ejercicio) revisa que haya un filtro <b>Fecha de inicio · es hoy</b>. Si no está, toca <b>Agregar filtro</b> y agrégalo.</li><li>Si dice <b>Límite</b> activado en esas tres, apágalo (solo el Peso lleva límite 1).</li><li>Vuelve a TRACK y toca <b>Actualizar</b>.</li></ol>
@@ -1074,7 +1132,7 @@ const lastW=()=>{const w=[...S.weights].sort((a,b)=>a.d<b.d?-1:1);return w.lengt
 // buscador de alimentos
 let FS={meal:'Desayuno',q:'',tab:'rec'};
 function foodSheet(meal,keep){FS={meal,q:keep?FS.q:'',tab:S.recent.length?'rec':'all'};(keep?swapSheet:openSheet)(shHead('Agregar alimento')+`<div class="seg ms" role="group" aria-label="Comida">${mealsFor(day()).map(m=>`<button class="${m===meal?'on':''}" data-fsm="${m}">${m}</button>`).join('')}</div>
-  <div class="row" style="margin-top:14px;gap:8px"><div class="search grow">${SEARCH}<input id="fq" type="search" placeholder="Busca: palta, marraqueta…" aria-label="Buscar alimento" autocomplete="off" value="${esc(FS.q)}"></div><button class="scanb" data-act="scan" aria-label="Escanear código de barras">${BARS}</button></div>
+  <div class="row" style="margin-top:14px;gap:8px"><div class="search grow">${SEARCH}<input id="fq" type="search" placeholder="Busca: palta, marraqueta…" aria-label="Buscar alimento" autocomplete="off" value="${esc(FS.q)}"></div><button class="scanb alt" data-act="foto" aria-label="Foto del plato">${CAM}</button><button class="scanb" data-act="scan" aria-label="Escanear código de barras">${BARS}</button></div>
   <div class="chips" id="ftabs" style="padding:12px 0 4px"></div><div id="fl"></div><div id="ofl"></div>
   <button class="it" data-act="custom" style="margin-top:6px"><span class="addb" aria-hidden="true">${PLUS}</span><span class="n"><b>Crear alimento</b><small>Con sus calorías y macros</small></span>${CHEV}</button>`);
   $('#fq').oninput=e=>{FS.q=e.target.value;foodList()};foodList()}
@@ -1223,7 +1281,8 @@ function vPerfil(){
    <button class="pr btnrow" data-act="avoid"><span>No me gusta o alergias<small class="mut" style="display:block;font-size:.765rem">${avn.length?esc(avn.join(', ')):'Nada por ahora'}</small></span>${CHEV}</button>
    <div class="pr" style="display:block;padding:14px 16px"><span style="display:block;margin-bottom:10px">Prefiero recetas</span><div class="row" style="flex-wrap:wrap;gap:8px">${PREFS.map(([k,n])=>`<button class="chip ${(P.pref||[]).includes(k)?'on':''}" data-pref="${k}" aria-pressed="${(P.pref||[]).includes(k)}">${n}</button>`).join('')}</div></div></div>
   <div class="glab">Reloj y Salud</div><div class="grp"><button class="pr btnrow" data-act="hguide"><span>Conectar Apple Watch o Xiaomi<small class="mut" style="display:block;font-size:.765rem">${S.lastSync?'Última sincronización: '+ago(S.lastSync):'A través de la app Atajos del iPhone'}</small></span>${CHEV}</button>${S.lastSync?`<button class="pr btnrow" data-act="hsync"><span>Sincronizar ahora</span>${CHEV}</button>`:''}${S.hkRaw?`<div class="pr" style="display:block"><span class="mut" style="font-size:.765rem">Último dato recibido (${ago(S.hkRaw.t)}):<br><code style="word-break:break-all">${esc(S.hkRaw.txt)}</code><br>TRACK lo leyó como: <b style="color:var(--ink)">${esc(S.hkRaw.read)}</b></span></div>`:''}</div>
-  <div class="glab">Privacidad</div><div class="grp"><div class="pr" style="flex-wrap:wrap"><span>Bloquear al abrir</span><div class="seg" style="flex:1;min-width:250px">${[['off','No'],['pin','PIN'],['bio','Face ID']].map(([k,n])=>`<button class="${(S.lock.on?(S.lock.cred?'bio':'pin'):'off')===k?'on':''}" data-lockset="${k}">${n}</button>`).join('')}</div></div><div class="pr"><span class="mut" style="font-size:.765rem">Pide tu PIN, o tu cara o huella, cada vez que abres TRACK o vuelves a ella después de un minuto. Si olvidas el PIN, la única salida es borrar los datos de este teléfono.</span></div>${S.lock.on?`<button class="pr btnrow" data-lockset="change"><span>Cambiar PIN</span>${CHEV}</button>`:''}</div>
+  <div class="glab">Foto del plato</div><div class="grp"><button class="pr btnrow" data-act="aisetup"><span>IA para reconocer comida<small class="mut" style="display:block;font-size:.765rem">${S.ai?AIP[S.ai.prov][0]+' · clave guardada':'Sin configurar'}</small></span>${CHEV}</button></div>
+   <div class="glab">Privacidad</div><div class="grp"><div class="pr" style="flex-wrap:wrap"><span>Bloquear al abrir</span><div class="seg" style="flex:1;min-width:250px">${[['off','No'],['pin','PIN'],['bio','Face ID']].map(([k,n])=>`<button class="${(S.lock.on?(S.lock.cred?'bio':'pin'):'off')===k?'on':''}" data-lockset="${k}">${n}</button>`).join('')}</div></div><div class="pr"><span class="mut" style="font-size:.765rem">Pide tu PIN, o tu cara o huella, cada vez que abres TRACK o vuelves a ella después de un minuto. Si olvidas el PIN, la única salida es borrar los datos de este teléfono.</span></div>${S.lock.on?`<button class="pr btnrow" data-lockset="change"><span>Cambiar PIN</span>${CHEV}</button>`:''}</div>
   <div class="glab">Apariencia</div><div class="grp"><div class="pr"><span>Tema</span><div class="seg" style="width:240px">${[['auto','Sistema'],['light','Claro'],['dark','Oscuro']].map(([k,n])=>`<button class="${k===th?'on':''}" data-th="${k}" aria-pressed="${k===th}">${n}</button>`).join('')}</div></div>
    <div class="pr" style="display:block;padding:14px 16px"><span>Color</span><div class="accs" role="radiogroup" aria-label="Color de la app">${Object.entries(ACC).map(([k,a])=>`<button role="radio" aria-checked="${(S.accent||'naranja')===k}" aria-label="${a[0]}" data-acc="${k}" style="--c:${a[1]}"></button>`).join('')}</div><div class="mut" style="font-size:.765rem;margin-top:8px">${(ACC[S.accent]||ACC.naranja)[0]}</div></div></div>
   <div class="glab">Tus registros</div><div class="grp">
@@ -1313,6 +1372,13 @@ document.addEventListener('click',e=>{
   if(d.lockset){const v=d.lockset;if(v==='off'){S.lock={on:false};save();render();toast('Bloqueo desactivado');return}if(v==='pin'){if(S.lock.on&&!S.lock.cred)return;if(S.lock.on){S.lock.cred=null;save();render();toast('Face ID desactivado; queda el PIN');return}pinSheet(false);return}if(v==='change'){pinSheet(false);return}
     if(v==='bio'){bioAvail().then(ok=>{if(!ok){toast('Este teléfono o navegador no permite Face ID aquí. Usa el PIN.');return}if(S.lock.on){bioRegister().then(c=>{S.lock.cred=c;save();render();toast('Face ID / huella activado')}).catch(()=>toast('No se pudo activar Face ID'))}else pinSheet(true)});return}}
   if(d.bc){const P=S.prods[d.bc];foodDetail({bc:d.bc,g:P.sg||100,meal:FS.meal||mealNow()});return}
+  if(d.act==='foto'){if(!FS.meal)FS.meal=mealNow();fotoSheet();return}
+  if(d.act==='aisetup'){aiSetup(false);return}
+  if(d.aip){$$('[data-aip]').forEach(b=>{const on=b===t;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});$('#aihelp').innerHTML=aiHelp(d.aip);return}
+  if(d.act==='aisave'){const pv=(($('[data-aip].on')||{}).dataset||{}).aip||'gemini',k=$('#aikey').value.trim();if(k.length<20){$('#aierr').textContent='Pega la clave completa.';return}S.ai={prov:pv,key:k};save();toast('Listo, ya puedes usar Foto del plato');if(d.next==='1')fotoSheet();else{closeSheet();render()}return}
+  if(d.act==='aidel'){delete S.ai;save();closeSheet();render();toast('Clave borrada');return}
+  if(d.act==='aiadd'){aiAdd();return}
+  if(d.act==='aiagain'){fotoSheet();return}
   if(d.act==='scan'){if(!FS.meal)FS.meal=mealNow();scanSheet();return}
   if(d.act==='bcgo'){const v=($('#bcin').value||'').replace(/\D/g,'');if(v.length<6){setSt('Escribe el número completo que aparece bajo las barras.');return}scanBusy=false;gotCode(v);return}
   if(d.offi!=null&&d.offk!=null){offPick(d.offk,+d.offi);return}
@@ -1396,7 +1462,7 @@ document.addEventListener('click',e=>{
   if(a==='wsave'){const kg=kg2(dnum($('#wv').value));if(!(kg>20&&kg<400))return toast('Ingresa un peso válido');S.weights=S.weights.filter(x=>x.d!==dkey(0));S.weights.push({d:dkey(0),kg});S.profile.peso=kg;save();closeSheet();render();const P=S.profile,reach=P.obj==='bajar'?kg<=P.meta:P.obj==='subir'?kg>=P.meta:false;toast(reach?'¡Llegaste a tu meta!':`Peso guardado: ${kgf(kg)} kg`);return}
   if(a==='avoid'){avoidSheet();return}
   if(a==='splash'){splash();return}
-  if(a==='export'){const j=JSON.stringify(S);const ok=()=>toast('Respaldo copiado. Pégalo en Notas para guardarlo.');try{navigator.clipboard.writeText(j).then(ok,()=>expSheet(j))}catch(_){expSheet(j)}return}
+  if(a==='export'){const j=JSON.stringify(Object.assign({},S,{ai:undefined}));const ok=()=>toast('Respaldo copiado. Pégalo en Notas para guardarlo.');try{navigator.clipboard.writeText(j).then(ok,()=>expSheet(j))}catch(_){expSheet(j)}return}
   if(a==='import'){openSheet(shHead('Restaurar respaldo')+`<p class="mut" style="margin-top:-6px">Pega aquí el texto del respaldo. Reemplazará lo que tienes ahora.</p><textarea id="imp" aria-label="Respaldo"></textarea><p class="mut" id="ierr" role="alert" style="color:var(--bad);min-height:20px"></p><button class="btn o w" data-act="doimport">Restaurar</button>`);return}
   if(a==='doimport'){try{const x=JSON.parse($('#imp').value);if(x.v!==2||!x.profile)throw 0;S=x;save();applyTheme();closeSheet();render();toast('Respaldo restaurado')}catch(_){$('#ierr').textContent='Ese texto no es un respaldo de TRACK.'}return}
   if(a==='cleardemo'){const P=S.profile;S=fresh();S.profile=P;S.ob=true;S.weights=[{d:dkey(0),kg:+P.peso}];save();render();toast('Datos de ejemplo borrados');return}
